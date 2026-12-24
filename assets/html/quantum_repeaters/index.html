@@ -1,0 +1,1514 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <title>Quantum repeaters explained</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="A six-page interactive explainer of finite-memory limits in quantum repeater chains, based on the paper by O. Alnaseri and N. Saeed in IEEE Transactions on Quantum Engineering."
+    />
+    <script>
+      /* Follow the al-folio light/dark choice when served from the same site. */
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+      document.documentElement.classList.add("js");
+    </script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #170d1c);
+        --ink: light-dark(#22132a, #f3ebf6);
+        --soft: light-dark(#62506c, #bdabc8);
+        --line: light-dark(#ddd2e3, #43304f);
+        --tint: light-dark(#f5eff8, #24152c);
+        --acc: light-dark(#b3145c, #ff7db2);
+        --stage: #2a1533;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.6 "Avenir Next",
+          "Segoe UI Variable Text",
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .pad {
+        padding-left: max(5vw, 16px);
+        padding-right: max(5vw, 16px);
+      }
+      .in {
+        max-width: 1080px;
+        margin: auto;
+      }
+      a {
+        color: var(--acc);
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+      }
+      :focus-visible {
+        outline: 3px solid #ff7db2;
+        outline-offset: 3px;
+      }
+      nav .in {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 20px;
+        padding-block: 10px;
+      }
+      nav b {
+        margin-right: auto;
+      }
+      nav .tabs {
+        display: flex;
+        gap: 4px;
+      }
+      nav .tabs a {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        text-decoration: none;
+        color: var(--ink);
+      }
+      nav .tabs a[aria-current] {
+        background: var(--ink);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .js .page {
+        display: none;
+      }
+      .js .page.on {
+        display: block;
+      }
+      .stage {
+        background: var(--stage);
+        color: #f7effa;
+        padding-block: clamp(24px, 4vw, 48px);
+      }
+      h1 {
+        font-size: clamp(32px, 4.8vw, 50px);
+        line-height: 1.07;
+        margin: 0 0 12px;
+        font-weight: 650;
+        letter-spacing: -0.015em;
+        max-width: 20ch;
+        text-wrap: balance;
+      }
+      h1:focus {
+        outline: 0;
+      }
+      .lead {
+        font-size: 19px;
+        line-height: 1.5;
+        margin: 0 0 22px;
+        max-width: 62ch;
+        color: #e2d3e9;
+      }
+      h2 {
+        font-size: 22px;
+        line-height: 1.25;
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 0 0 14px;
+        max-width: 66ch;
+      }
+      svg,
+      canvas {
+        display: block;
+        width: 100%;
+      }
+      .ctl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px 28px;
+        align-items: end;
+        margin-top: 18px;
+      }
+      .ctl label {
+        flex: 1 1 220px;
+        max-width: 340px;
+        font-size: 15px;
+      }
+      .ctl output {
+        float: right;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+      }
+      input[type="range"] {
+        display: block;
+        width: 100%;
+        height: 32px;
+        margin: 0;
+        accent-color: #ff7db2;
+      }
+      .stage button {
+        min-height: 44px;
+        padding: 8px 18px;
+        border-radius: 22px;
+        border: 1px solid #a88bb8;
+        background: none;
+        color: #fff;
+        cursor: pointer;
+      }
+      .stage button.go {
+        background: #ff7db2;
+        border-color: #ff7db2;
+        color: #2a1533;
+        font-weight: 650;
+      }
+      .stage button:hover {
+        border-color: #fff;
+      }
+      .stage button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .voice {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        align-items: center;
+        margin: 0 0 22px;
+      }
+      .voice > span {
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+        color: #e2d3e9;
+      }
+      .voice p {
+        flex-basis: 100%;
+        margin: 4px 0 0;
+        color: #e2d3e9;
+      }
+      .voice p {
+        font-size: 18px;
+        line-height: 1.65;
+      }
+      .voice .now {
+        background: #ff7db2;
+        color: #2a1533;
+        border-radius: 3px;
+        box-shadow: 0 0 0 3px #ff7db2;
+      }
+      .voice .txt {
+        border-color: transparent;
+        text-decoration: underline;
+        padding-inline: 6px;
+      }
+      .say {
+        margin: 16px 0 0;
+        font-size: 18px;
+        min-height: 3.2em;
+        max-width: 70ch;
+        font-variant-numeric: tabular-nums;
+      }
+      .say b {
+        color: #ff9cc5;
+      }
+      .body {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        gap: 28px 56px;
+        padding-block: clamp(28px, 4vw, 48px);
+      }
+      .guess {
+        background: var(--tint);
+        border-radius: 14px;
+        padding: 20px 22px;
+        align-self: start;
+      }
+      .guess p {
+        font-weight: 600;
+        margin-bottom: 12px;
+      }
+      .guess button {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        text-align: left;
+        margin-top: 8px;
+        padding: 8px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .guess button:hover {
+        border-color: var(--ink);
+      }
+      .guess button.right {
+        border: 2px solid var(--acc);
+        font-weight: 600;
+      }
+      .guess button.mine:not(.right) {
+        text-decoration: line-through;
+        color: var(--soft);
+      }
+      .guess div {
+        margin-top: 12px;
+        font-size: 16px;
+      }
+      details {
+        border-top: 1px solid var(--line);
+        padding-top: 4px;
+        margin-top: 20px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+      }
+      summary::before {
+        content: "+";
+        width: 1.2em;
+        color: var(--acc);
+      }
+      details[open] summary::before {
+        content: "\2212";
+      }
+      .eq {
+        overflow-x: auto;
+        background: var(--tint);
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin: 0 0 14px;
+        white-space: nowrap;
+        font-family: Cambria, Georgia, serif;
+        font-size: 18px;
+      }
+      .src {
+        font-size: 15px;
+        color: var(--soft);
+      }
+      .say + .lane {
+        margin-top: 16px;
+      }
+      .lane {
+        display: grid;
+        grid-template-columns: minmax(0, 170px) minmax(0, 1fr);
+        gap: 4px 16px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .bar i {
+        display: block;
+        height: 34px;
+        border-radius: 4px;
+        background: #b9a8c4;
+      }
+      .bar.p3 i {
+        background: #ff7db2;
+      }
+      .bar small {
+        font-size: 14px;
+      }
+      .rules {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px 40px;
+        margin-top: 8px;
+      }
+      .rules strong {
+        display: block;
+        font-size: clamp(38px, 5vw, 56px);
+        line-height: 1.1;
+        color: #ff9cc5;
+        font-weight: 650;
+      }
+      .rules p {
+        margin: 6px 0 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 16px;
+      }
+      td,
+      th {
+        text-align: left;
+        vertical-align: top;
+        padding: 10px 14px 10px 0;
+        border-top: 1px solid var(--line);
+      }
+      .turn {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        border-top: 1px solid var(--line);
+        padding-block: 14px 32px;
+      }
+      .turn a {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+      }
+      footer {
+        background: var(--tint);
+        padding-block: 22px;
+        font-size: 15px;
+      }
+      footer p {
+        margin: 0;
+        max-width: 90ch;
+      }
+      @media (max-width: 760px) {
+        .body,
+        .rules {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .lane {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .lead {
+          font-size: 18px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="pad" aria-label="Pages">
+      <div class="in">
+        <b>Quantum repeaters</b>
+        <div class="tabs" id="tabs"></div>
+      </div>
+    </nav>
+    <main>
+      <section class="page" id="p1">
+        <div class="stage pad">
+          <div class="in">
+            <h1 tabindex="-1">Light gets lost on the way</h1>
+            <p class="lead">
+              To link two distant places by quantum communication, we send single photons through optical fiber. Most never arrive. Watch how far they
+              get.
+            </p>
+            <canvas id="fib" height="230" role="img" aria-label="Photons traveling along the fiber and disappearing on the way"></canvas>
+            <div class="ctl">
+              <label for="L"
+                >Distance from A to B <output id="Lo"></output><input type="range" id="L" min="20" max="300" step="10" value="120"
+              /></label>
+              <label for="N">Links between A and B <output id="No"></output><input type="range" id="N" min="0" max="3" step="1" value="0" /></label>
+            </div>
+            <p class="say" id="say1" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="in body">
+            <div>
+              <h2>Why not simply amplify the signal?</h2>
+              <p>Ordinary networks boost weak signals with amplifiers. An unknown quantum state cannot be copied, so that trick is not available.</p>
+              <p>
+                A <b>quantum repeater</b> splits the route into shorter links. Each link tries, again and again, to create an <b>entangled pair</b>:
+                two particles that share one joint quantum state. When neighboring links have both succeeded, the repeater joins them with a step
+                called <b>entanglement swapping</b>, and the ends become entangled directly.
+              </p>
+              <p>
+                A link that succeeds keeps its pair in a <b>quantum memory</b>, so the other link does not have to succeed at the same moment. That
+                memory is what the rest of this livebook is about.
+              </p>
+              <details>
+                <summary>Show the formula</summary>
+                <div class="eq">survival chance = 10<sup>−αd/10</sup></div>
+                <p>
+                  Here d is the length of one link and α = 0.2 dB/km, a typical value for telecom fiber. Real systems also lose photons in coupling,
+                  filtering and detection. The paper gathers all of these into one number per link, the transmissivity η.
+                </p>
+                <p class="src">Paper: System Model, “Transmissivity versus success probability”.</p>
+              </details>
+            </div>
+            <div class="guess" data-g="0"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p2">
+        <div class="stage pad">
+          <div class="in">
+            <h1 tabindex="-1">The first one ready has to wait</h1>
+            <p class="lead">Two links keep trying at the same time. One gets lucky first, and its stored pair fades until the other succeeds.</p>
+            <svg
+              id="wait"
+              height="300"
+              role="img"
+              aria-label="Timeline of one round: attempts on both links and the fading quality of the stored pair"
+            ></svg>
+            <div class="ctl">
+              <button class="go" id="one">Try another round</button><button id="hun">Run 100 rounds</button>
+              <label for="tm">Memory lifetime <output id="tmo"></output><input type="range" id="tm" min="20" max="400" step="1" value="83" /></label>
+            </div>
+            <p class="say" id="say2" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="in body">
+            <div>
+              <h2>Like two dishes that must be served together</h2>
+              <p>
+                Two cooks each prepare one dish, and neither knows how long it will take. Whichever is ready first goes cold on the counter. If the
+                second takes too long, the meal is no longer good enough to serve.
+              </p>
+              <p>
+                In a repeater, “going cold” is called <b>decoherence</b>. Quality is measured by <b>fidelity</b>: 1 is a perfect pair, and here we
+                accept nothing below 0.95. The time a pair can wait and still pass is its <b>useful window</b>.
+              </p>
+              <p>
+                Time is counted in <b>attempts</b>. In this example, with two 60&nbsp;km links, one attempt takes about 0.6 milliseconds and succeeds
+                about 6% of the time.
+              </p>
+              <details>
+                <summary>Show the formula</summary>
+                <div class="eq">
+                  F = ½ (1 + e<sup>−Δ/T<sub>m</sub></sup
+                  >) &nbsp;&nbsp;&nbsp; m = ⌊−T<sub>m</sub> ln(1 − 2ε)⌋
+                </div>
+                <p>
+                  Δ is the waiting time in attempts, T<sub>m</sub> the memory lifetime, and 1 − ε the target fidelity. A pair passes exactly when Δ ≤
+                  m. This assumes otherwise perfect equipment and one type of noise, called dephasing.
+                </p>
+                <div class="eq">chance to pass = 1 − 2(1 − p)<sup>m+1</sup> / (2 − p)</div>
+                <p class="src">
+                  Paper: The Two-Link Base Case, “Cycle duration and acceptance”. These two-link expressions were known before the paper.
+                </p>
+              </details>
+            </div>
+            <div class="guess" data-g="1"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p3">
+        <div class="stage pad">
+          <div class="in">
+            <h1 tabindex="-1">When should you give up?</h1>
+            <p class="lead">
+              You can keep waiting for the second link, or throw the stored pair away and start again. Choose how long to wait and race it against
+              never giving up.
+            </p>
+            <svg id="gain" height="270" role="img" aria-label="Speed compared with always waiting, for each give-up time"></svg>
+            <div class="ctl">
+              <label for="w">Give up after waiting <output id="wo"></output><input type="range" id="w" min="0" max="32" step="1" value="20" /></label>
+              <button class="go" id="race">Race for 20,000 attempts</button>
+            </div>
+            <p class="say" id="say3" aria-live="polite"></p>
+            <div class="lane">
+              <span>Always wait</span>
+              <div class="bar" id="b0"><i></i><small></small></div>
+              <span id="lw"></span>
+              <div class="bar p3" id="b3"><i></i><small></small></div>
+            </div>
+            <div class="ctl">
+              <label for="p"
+                >Success chance per attempt <output id="po"></output><input type="range" id="p" min="-2.5" max="-0.3" step="0.01" value="-1.2"
+              /></label>
+              <label for="t3">Memory lifetime <output id="t3o"></output><input type="range" id="t3" min="10" max="500" step="1" value="83" /></label>
+            </div>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="in body">
+            <div>
+              <h2>Give up exactly when the pair becomes useless</h2>
+              <p>
+                Give up too early and you discard pairs that would still have passed. Give up too late and you waste time on a pair that will be
+                rejected anyway. The paper proves that the peak is always at the edge of the useful window. This rule is called <b>early abort</b>.
+              </p>
+              <p>
+                In the example setting, early abort delivers usable pairs <b>1.63 times</b> as fast as always waiting. The gain depends on the
+                hardware, but for two identical links it always stays <b>below 3</b>.
+              </p>
+              <p>
+                The extra speed costs no quality. The pairs that pass have the same spread of fidelities under both rules. So the “limit” calculated
+                for always waiting belongs to that rule, not to the hardware.
+              </p>
+              <details>
+                <summary>Show the formula</summary>
+                <div class="eq">R(w) = Pr[Δ ≤ min(w, m)] / ( E[M] + E[min(Δ, w)] )</div>
+                <p>
+                  M is the time until the first link succeeds and w is the give-up time. R(w) rises up to w = m and falls after it, so w = m is the
+                  only best choice. The chart shows R(w) divided by the rate of always waiting.
+                </p>
+                <p class="src">
+                  Paper: “Early abort is the rate-optimal cutoff” and “The rate gain is free, and bounded”. The early-abort rate itself was known. New
+                  here are the proof that this cutoff is best, the equal-quality result and the limit of 3.
+                </p>
+              </details>
+            </div>
+            <div class="guess" data-g="2"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p4">
+        <div class="stage pad">
+          <div class="in">
+            <h1 tabindex="-1">Perfect memory is not enough</h1>
+            <p class="lead">
+              Suppose nothing ever fades in memory. Every link and every swap is still slightly imperfect, and the small errors multiply along the
+              chain.
+            </p>
+            <svg id="chain" height="300" role="img" aria-label="Best possible fidelity against the number of links"></svg>
+            <div class="ctl">
+              <label for="q"
+                >Quality of each link and swap <output id="qo"></output><input type="range" id="q" min="-3" max="-1.7" step="0.01" value="-2"
+              /></label>
+              <label for="ft"
+                >Fidelity we need <output id="fto"></output><input type="range" id="ft" min="0.85" max="0.98" step="0.01" value="0.95"
+              /></label>
+            </div>
+            <p class="say" id="say4" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="in body">
+            <div>
+              <h2>Better parts first, then longer chains</h2>
+              <p>
+                The dots show the best fidelity a chain can reach if no pair ever waits. Once a dot falls below the line, no memory and no clever
+                schedule can bring it back.
+              </p>
+              <p>With 99% parts, even 4 links cannot reach a fidelity of 0.95. With 99.9% parts, up to 35 links can.</p>
+              <p>
+                Real memories make it harder still. The paper shows that a whole chain can be described by just two numbers: when the last link is
+                ready, and the <b>total waiting</b> added up over all swaps. That makes long chains much easier to analyze.
+              </p>
+              <details>
+                <summary>Show the formula</summary>
+                <div class="eq">N<sub>max</sub> = [ ln(1 − 2ε) + ln μ ] / [ ln μ + ln(2F<sub>0</sub> − 1) ]</div>
+                <p>
+                  F<sub>0</sub> is the fidelity of a fresh link and μ the quality factor of one swap. The slider sets both to the same value. The
+                  limit applies to chains without purification or error correction, which are methods for repairing errors.
+                </p>
+                <p class="src">
+                  Paper: Nested Chains, “A memory-independent ceiling on chain length”. The ceiling follows directly from known relations. The
+                  two-number description is the paper’s contribution, for one swap attempt per cycle.
+                </p>
+              </details>
+            </div>
+            <div class="guess" data-g="3"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p5">
+        <div class="stage pad">
+          <div class="in">
+            <h1 tabindex="-1">A faster link can slow you down</h1>
+            <p class="lead">Link A is slow. Link B can be as fast as you like. With the “always wait” rule, is faster always better?</p>
+            <svg id="asym" height="290" role="img" aria-label="Usable-pair rate against the success chance of link B"></svg>
+            <div class="ctl">
+              <label for="pb"
+                >Success chance of link B <output id="pbo"></output><input type="range" id="pb" min="-2.4" max="-0.3" step="0.01" value="-0.3"
+              /></label>
+              <label for="pa"
+                >Success chance of link A <output id="pao"></output><input type="range" id="pa" min="-2.4" max="-1" step="0.01" value="-2.4"
+              /></label>
+              <button class="go" id="best">Use the best speed for B</button>
+            </div>
+            <p class="say" id="say5" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="in body">
+            <div>
+              <h2>Being early only means waiting longer</h2>
+              <p>
+                The slow link sets the pace. Once link B is clearly faster, more speed hardly shortens the round, but B’s pair is ready earlier and
+                sits in memory for longer. More pairs arrive too faded to use.
+              </p>
+              <p>
+                This breaks a natural shortcut: putting each link’s best hardware value into the formula and calling the result an upper limit. In the
+                most extreme case the paper tested, the best achievable rate was <b>44% higher</b> than that supposed limit. The paper replaces it
+                with a search over all the speeds the hardware allows.
+              </p>
+              <p>A practical rule follows. The faster link waits more often, so the better memory belongs there.</p>
+              <details>
+                <summary>Show the formula</summary>
+                <div class="eq">
+                  true limit = max R(p<sub>A</sub>, p<sub>B</sub>) &nbsp; for all &nbsp; p<sub>A</sub> ≤ η<sub>A</sub>, p<sub>B</sub> ≤ η<sub>B</sub>
+                </div>
+                <div class="eq">
+                  R = [ 1 − (p<sub>A</sub>q<sub>B</sub><sup>m+1</sup> + p<sub>B</sub>q<sub>A</sub><sup>m+1</sup>) / (1 − q<sub>A</sub>q<sub>B</sub>) ]
+                  / [ 1/p<sub>A</sub> + 1/p<sub>B</sub> − 1/(1 − q<sub>A</sub>q<sub>B</sub>) ]
+                </div>
+                <p>
+                  Here q = 1 − p, and both memories have a lifetime of <span id="tm5"></span> attempts. The result is for the “always wait” rule.
+                  Giving up early should remove most of the problem, but the paper does not analyze that case.
+                </p>
+                <p class="src">Paper: Asymmetric and Heterogeneous Links, “The corner substitution is not an upper bound”.</p>
+              </details>
+            </div>
+            <div class="guess" data-g="4"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p6">
+        <div class="stage pad">
+          <div class="in">
+            <h1 tabindex="-1">What to take away</h1>
+            <p class="lead">Some limits come from the hardware. Others come only from the rule we chose. The paper separates the two.</p>
+            <div class="rules">
+              <div>
+                <strong>1.63×</strong>
+                <p>faster in the example setting, just by giving up at the right moment. Never 3× or more, and no loss of quality.</p>
+              </div>
+              <div>
+                <strong>3 links</strong>
+                <p>is the longest chain that 99% parts allow at a fidelity of 0.95, even with perfect memory.</p>
+              </div>
+              <div>
+                <strong>44%</strong>
+                <p>is how far the true best can lie above the simple “limit” when the two links are very unequal.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="in" style="padding-block: clamp(28px, 4vw, 48px)">
+            <h2>What is new, and what was already known</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Already known</th>
+                  <th>Added by this paper</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Average waiting times for two links and for chains</td>
+                  <td>A rate limit for “always wait”, with proof that it belongs to that rule only</td>
+                </tr>
+                <tr>
+                  <td>The rate of early abort</td>
+                  <td>Proof that early abort is the best give-up time, delivers equal quality, and gains less than 3×</td>
+                </tr>
+                <tr>
+                  <td>Errors multiply along a chain</td>
+                  <td>A two-number description of a whole chain, with an exact way to compute how often it passes</td>
+                </tr>
+                <tr>
+                  <td>Waiting times for unequal links</td>
+                  <td>A correct limit for unequal links, replacing the shortcut that fails</td>
+                </tr>
+              </tbody>
+            </table>
+            <h2 style="margin-top: 36px">What the results do not cover</h2>
+            <p>
+              The model has one memory per link end and one photon channel per attempt. It leaves out error correction, purification and running many
+              attempts in parallel. The give-up results on page 3 are proved for two identical links, not for longer chains. Finding a simple limit
+              for longer chains that may give up early is still an open problem.
+            </p>
+            <h2 style="margin-top: 36px">Read the paper</h2>
+            <p>
+              O. Alnaseri and N. Saeed, “Finite-Memory Limits and Policy Effects in Quantum Repeater Chains: Nesting, Heterogeneity, and Design
+              Space,” <i>IEEE Transactions on Quantum Engineering</i>, 2026.
+              <a href="https://doi.org/10.1109/TQE.2026.3761515">doi.org/10.1109/TQE.2026.3761515</a>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <div class="pad">
+        <div class="in turn"><a id="prev" href="#1">← Back</a><a id="next" href="#2">Next →</a></div>
+      </div>
+    </main>
+    <footer class="pad">
+      <div class="in">
+        <p>
+          The charts are calculated in your browser from the paper’s formulas. The photon, round and race animations use random numbers, so they
+          differ a little each time.
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      {
+        const $ = (i) => document.getElementById(i),
+          { log, log10, exp, floor, min, max, abs, random, round } = Math;
+        const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const A = "#5fd4f4",
+          B = "#ffb057",
+          G = "#b9a8c4",
+          P = "#ff7db2",
+          W = "#f7effa",
+          D = "#6d5179";
+        const pct = (x) => {
+          x *= 100;
+          return (x >= 10 ? x.toFixed(0) : x >= 1 ? +x.toFixed(1) : +x.toPrecision(2)) + "%";
+        };
+        const plural = (n, s) => n + " " + s + (n === 1 ? "" : "s");
+
+        /* ---- the paper's model ---- */
+        const M = {
+          window: (Tm, eps, lam = 1) => floor(Tm * log(lam / (1 - 2 * eps)) + 1e-12),
+          tail: (p, k) => (2 * (1 - p) ** (k + 1)) / (2 - p), // Pr[wait > k]
+          pacc: (p, m) => 1 - M.tail(p, m),
+          rate0: (p, m) => (M.pacc(p, m) * p * (2 - p)) / (3 - 2 * p), // always wait
+          rateW: (p, m, w) => {
+            let e = 1 / (p * (2 - p));
+            for (let k = 0; k < w; k++) e += M.tail(p, k);
+            return M.pacc(p, min(w, m)) / e;
+          },
+          gain: (p, m, w) => M.rateW(p, m, w) / M.rate0(p, m),
+          nmax: (F0, mu, eps) => (log(1 - 2 * eps) + log(mu)) / (log(mu) + log(2 * F0 - 1)),
+          fresh: (F0, mu, N) => (1 + mu ** (N - 1) * (2 * F0 - 1) ** N) / 2,
+          asym: (a, b, m) => {
+            const x = 1 - a,
+              y = 1 - b,
+              z = 1 - x * y;
+            return (1 - (a * y ** (m + 1) + b * x ** (m + 1)) / z) / (1 / a + 1 / b - 1 / z);
+          },
+          geom: (p) => 1 + floor(log(1 - random()) / log(1 - p)),
+          // slot-by-slot protocol: age, discard, attempt, swap
+          sim(p, m, w) {
+            const s = { n: 0, ok: 0, F: 0 };
+            let a = -1,
+              b = -1;
+            s.step = () => {
+              s.n++;
+              if (a >= 0 && ++a > w) a = -1;
+              if (b >= 0 && ++b > w) b = -1;
+              if (a < 0 && random() < p) a = 0;
+              if (b < 0 && random() < p) b = 0;
+              if (a >= 0 && b >= 0) {
+                const d = max(a, b);
+                if (d <= m) {
+                  s.ok++;
+                  s.F += d;
+                }
+                a = b = -1;
+              }
+            };
+            return s;
+          },
+        };
+        window.LivebookModel = M;
+
+        /* ---- small svg helpers ---- */
+        const line = (x1, y1, x2, y2, c, w = 1, x = "") =>
+          `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" ${x}/>`;
+        const text = (x, y, s, c = W, a = "start", x2 = "") =>
+          `<text x="${x}" y="${y}" fill="${c}" font-size="14" text-anchor="${a}" ${x2}>${s}</text>`;
+        const dot = (x, y, r, c, x2 = "") => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${x2}/>`;
+        const path = (pts, c, w = 3) =>
+          `<path d="M${pts
+            .map((q) => q[0].toFixed(1) + " " + q[1].toFixed(1))
+            .join("L")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`;
+        const clampX = (x, w, h) => max(h, min(w - h, x));
+
+        /* ---- page 1 ---- */
+        const cv = $("fib"),
+          cx = cv.getContext("2d");
+        let ph = [],
+          tally = [],
+          last = 0,
+          due = 0;
+        const speed = (d) => max(45, d * 0.8),
+          links = () => 2 ** $("N").value,
+          reach = () => (-10 * log10(1 - random())) / 0.2;
+        function reset1() {
+          const L = +$("L").value,
+            n = links(),
+            s = 10 ** ((-0.02 * L) / n);
+          $("Lo").textContent = L + " km";
+          $("No").textContent = n;
+          ph = [];
+          tally = Array(n)
+            .fill(0)
+            .map(() => [0, 0]);
+          due = 0;
+          const odds = max(1, round(1 / s));
+          $("say1").innerHTML =
+            n === 1
+              ? `With one ${L} km link, about <b>1 photon in ${odds.toLocaleString("en")}</b> arrives. Now add links.`
+              : `Each link is now ${L / n} km long, and about <b>1 photon in ${odds.toLocaleString("en")}</b> gets through its link.`;
+          if (calm)
+            for (let i = 0; i < n; i++)
+              for (let k = 0; k < 60; k++) {
+                const r = reach();
+                ph.push({ i, x: min(r, L / n), r });
+                tally[i][0]++;
+                if (r >= L / n) tally[i][1]++;
+              }
+          else
+            for (let i = 0; i < n; i++)
+              for (let k = 0; k < 200; k++) {
+                const d = L / n,
+                  r = reach(),
+                  x = (speed(d) * k) / 9;
+                tally[i][0]++;
+                if (r >= d && x >= d) tally[i][1]++;
+                else if (x < min(r, d)) ph.push({ i, x, r });
+              }
+          draw1();
+        }
+        function draw1() {
+          const w = cv.clientWidth,
+            h = 230,
+            k = devicePixelRatio || 1;
+          if (!w) return;
+          if (cv.width !== round(w * k) || cv.height !== h * k) {
+            cv.width = round(w * k);
+            cv.height = h * k;
+          }
+          cv.style.height = h + "px";
+          cx.setTransform(k, 0, 0, k, 0, 0);
+          cx.clearRect(0, 0, w, h);
+          const n = links(),
+            d = $("L").value / n,
+            x0 = 26,
+            s = (w - 52) / n,
+            y = 105;
+          cx.lineCap = "round";
+          for (let i = 0; i < n; i++) {
+            cx.strokeStyle = "#4b2e58";
+            cx.lineWidth = 20;
+            cx.beginPath();
+            cx.moveTo(x0 + i * s, y);
+            cx.lineTo(x0 + (i + 1) * s, y);
+            cx.stroke();
+            cx.strokeStyle = "#7b5a8a";
+            cx.lineWidth = 2;
+            cx.stroke();
+          }
+          for (const q of ph) {
+            const x = x0 + (q.i + q.x / d) * s,
+              dead = q.x >= q.r;
+            cx.globalAlpha = dead ? max(0, 1 - (q.a || 0) * 2.5) : 1;
+            cx.fillStyle = dead ? "#ff8f9f" : A;
+            cx.beginPath();
+            cx.arc(x, y + (dead ? -(q.a || 0) * 46 : 0), dead ? 4 : 5, 0, 7);
+            cx.fill();
+          }
+          cx.globalAlpha = 1;
+          cx.textAlign = "center";
+          for (let i = 0; i <= n; i++) {
+            const e = i === 0 || i === n,
+              x = x0 + i * s;
+            cx.fillStyle = e ? W : B;
+            cx.beginPath();
+            cx.arc(x, y, e ? 22 : n > 4 ? 13 : 17, 0, 7);
+            cx.fill();
+            cx.fillStyle = "#2a1533";
+            cx.font = '650 16px "Segoe UI",system-ui,sans-serif';
+            cx.fillText(i === 0 ? "A" : i === n ? "B" : n > 4 ? "" : "R", x, y + 6);
+          }
+          cx.font = '14px "Segoe UI",system-ui,sans-serif';
+          cx.fillStyle = W;
+          if (s >= 95)
+            tally.forEach((t, i) => {
+              cx.fillText(t[1] + " of " + t[0], x0 + (i + 0.5) * s, y + 52);
+              cx.fillText("arrived", x0 + (i + 0.5) * s, y + 71);
+            });
+          else {
+            const t = tally.reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]);
+            cx.fillText(`${t[1]} of ${t[0]} photons crossed their link`, w / 2, y + 58);
+          }
+          if (n > 1) {
+            cx.fillStyle = B;
+            cx.fillText(n === 2 ? "R = repeater" : n - 1 + " repeaters", w / 2, y + 101);
+          }
+        }
+        function tick(t) {
+          if (cur === 1 && !document.hidden) {
+            const dt = min(0.05, (t - last) / 1e3 || 0),
+              n = links(),
+              d = $("L").value / n;
+            due += dt * 9;
+            while (due > 1) {
+              due--;
+              for (let i = 0; i < n; i++) {
+                ph.push({ i, x: 0, r: reach() });
+                tally[i][0]++;
+              }
+            }
+            const v = speed(d);
+            ph = ph.filter((q) => {
+              if (q.x >= q.r) {
+                q.a = (q.a || 0) + dt;
+                return q.a < 0.4;
+              }
+              q.x = min(q.r, q.x + v * dt);
+              if (q.x >= d) {
+                tally[q.i][1]++;
+                return false;
+              }
+              return true;
+            });
+            draw1();
+          }
+          last = t;
+          requestAnimationFrame(tick);
+        }
+        $("L").oninput = $("N").oninput = reset1;
+
+        /* ---- page 2 ---- */
+        const p2 = 10 ** -1.2,
+          eps = 0.05;
+        let ra = 6,
+          rb = 21,
+          n2 = 1,
+          ok2 = 0;
+        const Tm2 = () => (+$("tm").value === 83 ? 83.19 : +$("tm").value);
+        function draw2() {
+          const s = $("wait"),
+            w = s.clientWidth;
+          if (!w) return;
+          const Tm = Tm2(),
+            m = M.window(Tm, eps),
+            f = min(ra, rb),
+            e = max(ra, rb),
+            d = e - f,
+            good = d <= m;
+          $("tmo").textContent = round(Tm) + " attempts";
+          const X = max(30, e + 3),
+            x = (t) => 12 + ((t - 0.5) / X) * (w - 24),
+            ya = 38,
+            yb = 88,
+            r = min(6, ((w - 24) / X) * 0.4);
+          let o = "";
+          const row = (y, T, c, l) => {
+            o += text(12, y - 16, l, c);
+            for (let t = 1; t <= min(T, X); t++) if (t < T) o += dot(x(t), y, max(1.2, r * 0.55), D);
+            o += dot(x(T), y, 9, c);
+          };
+          const y1 = ra <= rb ? ya : yb,
+            c1 = ra <= rb ? A : B;
+          if (d > 0) {
+            const u = min(d, m);
+            o += line(x(f), y1, x(f + u), y1, c1, 7);
+            if (d > m) o += line(x(f + m), y1, x(e), y1, "#ff6b81", 7, 'stroke-dasharray="3 5"');
+          }
+          row(ya, ra, A, "Link A");
+          row(yb, rb, B, "Link B");
+          const T = 165,
+            H = 88,
+            fy = (F) => T + ((1 - F) / 0.15) * H,
+            yy = fy(0.95);
+          o += text(12, T - 14, "Fidelity of the stored pair");
+          o += line(12, yy, w - 12, yy, W, 1.5, 'stroke-dasharray="5 5"') + text(w - 12, yy + 18, "0.95 needed", W, "end");
+          const pts = [];
+          for (let i = 0; i <= 60; i++) {
+            const t = (d * i) / 60;
+            pts.push([x(f + t), fy((1 + exp(-t / Tm)) / 2)]);
+          }
+          const vis = pts.filter((q) => q[1] <= T + H);
+          o += path(vis, c1);
+          const F = (1 + exp(-d / Tm)) / 2,
+            ye = min(T + H, fy(F));
+          o += line(x(e), ra <= rb ? yb : ya, x(e), ye, W, 1, 'opacity=".45"') + dot(x(e), ye, 8, good ? W : "#ff6b81");
+          o += text(clampX(x(e), w, 40), min(ye + 26, 292), F.toFixed(3), good ? W : "#ff9cab", "middle");
+          s.innerHTML = o;
+          $("say2").innerHTML = `The first pair waited ${plural(d, "attempt")}; its useful window is ${m}. ${
+            good ? "<b>Good enough: keep it.</b>" : "<b>Too faded: rejected.</b>"
+          } So far ${ok2} of ${plural(n2, "round")} passed. The exact long-run share is ${pct(M.pacc(p2, m))}.`;
+        }
+        function play(k) {
+          const m = M.window(Tm2(), eps);
+          for (; k--; ) {
+            ra = M.geom(p2);
+            rb = M.geom(p2);
+            n2++;
+            if (abs(ra - rb) <= m) ok2++;
+          }
+          draw2();
+        }
+        $("one").onclick = () => play(1);
+        $("hun").onclick = () => play(100);
+        $("tm").oninput = () => {
+          n2 = 1;
+          ok2 = abs(ra - rb) <= M.window(Tm2(), eps) ? 1 : 0;
+          draw2();
+        };
+
+        /* ---- page 3 ---- */
+        let run = 0,
+          won = "";
+        function hw() {
+          const T = +$("t3").value === 83 ? 83.19 : +$("t3").value;
+          return { p: 10 ** $("p").value, Tm: T, m: M.window(T, eps), w: +$("w").value };
+        }
+        function limits() {
+          const { m } = hw(),
+            e = $("w");
+          e.max = max(16, 4 * m);
+        }
+        function bars(a, b, Tm) {
+          const t = max(a?.ok || 0, b?.ok || 0, 1);
+          for (const [id, s] of [
+            ["b0", a],
+            ["b3", b],
+          ]) {
+            const e = $(id);
+            e.firstChild.style.width = s ? `calc((100% - 190px)*${s.ok / t})` : "0";
+            e.lastChild.textContent = !s ? "not raced yet" : plural(s.ok, "usable pair") + (s.f && s.ok ? `, fidelity ${s.f}` : "");
+          }
+        }
+        function draw3(keep) {
+          if (!keep) {
+            run++;
+            won = "";
+            $("race").disabled = false;
+            bars();
+          }
+          const s = $("gain"),
+            W0 = s.clientWidth,
+            { p, Tm, m, w } = hw();
+          $("wo").textContent = plural(w, "attempt");
+          $("po").textContent = pct(p);
+          $("t3o").textContent = round(Tm) + " attempts";
+          $("lw").textContent = "Give up after " + w;
+          const g = M.gain(p, m, w),
+            b = M.gain(p, m, m);
+          $("say3").innerHTML =
+            w === m
+              ? `<b>${g.toFixed(2)} times as fast.</b> This is the peak: you give up exactly when the pair becomes useless.`
+              : `Giving up after ${w} is <b>${g.toFixed(
+                  2
+                )} times</b> as fast as always waiting. The pair becomes useless after ${m}, so you are giving up too ${w < m ? "early" : "late"}.`;
+          $("say3").innerHTML += won;
+          if (!W0) return;
+          const X = +$("w").max,
+            H = 270,
+            l = 38,
+            r = 14,
+            t = 34,
+            bt = 46,
+            x = (v) => l + (v / X) * (W0 - l - r),
+            top = max(2, b * 1.12),
+            y = (v) => H - bt - (v / top) * (H - bt - t);
+          let o = "";
+          o += `<rect x="${x(0)}" y="${t}" width="${x(m) - x(0)}" height="${H - bt - t}" fill="#432650"/>`;
+          for (let v = 0; v <= top; v += 1)
+            o +=
+              line(l, y(v), W0 - r, y(v), v === 1 ? G : D, v === 1 ? 2 : 1, v === 1 ? 'stroke-dasharray="6 5"' : "") +
+              text(l - 8, y(v) + 5, v + "×", W, "end");
+          o += text(W0 - r, y(1) + 20, "always wait", G, "end");
+          const pts = [];
+          for (let k = 0; k <= X; k++) pts.push([x(k), y(M.gain(p, m, k))]);
+          o += path(pts, P);
+          o += line(x(m), t, x(m), H - bt, W, 1, 'stroke-dasharray="3 4"') + text(clampX(x(m), W0, 80), t - 12, "pair becomes useless", W, "middle");
+          o += line(x(w), y(g), x(w), H - bt, P, 2) + dot(x(w), y(g), 10, W) + dot(x(w), y(g), 6, P);
+          for (let i = 0; i <= 4; i++) {
+            const v = round((X * i) / 4);
+            o += text(x(v), H - bt + 20, v, W, i === 4 ? "end" : "middle");
+          }
+          o += text((W0 + l) / 2, H - 6, "give up after this many attempts", W, "middle");
+          s.innerHTML = o;
+        }
+        function race() {
+          const { p, Tm, m, w } = hw(),
+            a = M.sim(p, m, 1e9),
+            b = M.sim(p, m, w),
+            me = ++run,
+            N = 20000;
+          won = "";
+          $("race").disabled = true;
+          /* mean fidelity is averaged over exp(-d/Tm), so track it per delivered pair */
+          for (const s of [a, b]) {
+            s.sum = 0;
+            const st = s.step;
+            s.step = () => {
+              const k = s.ok,
+                f = s.F;
+              st();
+              if (s.ok > k) s.sum += (1 + exp(-(s.F - f) / Tm)) / 2;
+            };
+          }
+          const go = () => {
+            if (me !== run) return;
+            for (let i = 0; i < (calm ? N : 160) && a.n < N; i++) {
+              a.step();
+              b.step();
+            }
+            if (a.n < N) {
+              bars(a, b);
+              requestAnimationFrame(go);
+            } else {
+              for (const s of [a, b]) s.f = s.ok ? (s.sum / s.ok).toFixed(3) : "";
+              bars(a, b);
+              $("race").disabled = false;
+              $("race").textContent = "Race again";
+              if (a.ok) won = ` This race: ${(b.ok / a.ok).toFixed(2)} times.`;
+              draw3(true);
+            }
+          };
+          draw3(true);
+          go();
+        }
+        $("race").onclick = race;
+        $("w").oninput = () => draw3();
+        $("p").oninput = $("t3").oninput = () => {
+          limits();
+          draw3();
+        };
+
+        /* ---- page 4 ---- */
+        function draw4() {
+          const q = 1 - 10 ** $("q").value,
+            F = +$("ft").value,
+            e = 1 - F,
+            N = M.nmax(q, q, e),
+            n = floor(N + 1e-9);
+          $("qo").textContent = (q * 100).toFixed(q > 0.99 ? 2 : 1) + "%";
+          $("fto").textContent = F.toFixed(2);
+          $("say4").innerHTML =
+            n < 1
+              ? "With these parts <b>not even a single link</b> is good enough."
+              : `With these parts, a chain can have <b>at most ${plural(n, "link")}</b>, however good the memory is.`;
+          const s = $("chain"),
+            w = s.clientWidth;
+          if (!w) return;
+          const X = max(8, Math.ceil(N * 1.35)),
+            H = 300,
+            l = 46,
+            r = 14,
+            t = 20,
+            b = 48,
+            lo = 0.7,
+            x = (v) => l + ((v - 0.5) / X) * (w - l - r),
+            y = (f) => t + ((1 - f) / (1 - lo)) * (H - t - b);
+          let o = "";
+          for (const f of [0.7, 0.8, 0.9, 1]) o += line(l, y(f), w - r, y(f), D) + text(l - 8, y(f) + 5, f.toFixed(1), W, "end");
+          o +=
+            `<rect x="${l}" y="${y(F)}" width="${w - l - r}" height="${y(lo) - y(F)}" fill="#ff6b81" opacity=".13"/>` +
+            line(l, y(F), w - r, y(F), W, 1.5, 'stroke-dasharray="5 5"') +
+            text(l + 8, y(lo) - 12, "not good enough", "#ffb3bf");
+          const R = max(2, min(8, ((w - l - r) / X) * 0.36)),
+            st = max(1, Math.ceil(X / 8));
+          for (let k = 1; k <= X; k++) {
+            const f = M.fresh(q, q, k),
+              g = f >= F - 1e-12;
+            if (f >= lo) o += dot(x(k), y(f), R, g ? A : "#ff6b81");
+            if (k % st === 0 || (k === 1 && st < 3)) o += text(x(k), H - b + 20, k, W, "middle");
+          }
+          o += text((w + l) / 2, H - 6, "number of links in the chain", W, "middle");
+          s.innerHTML = o;
+        }
+        $("q").oninput = $("ft").oninput = draw4;
+
+        /* ---- page 5 ---- */
+        const Tm5 = 200,
+          m5 = M.window(Tm5, eps);
+        $("tm5").textContent = Tm5;
+        function top5(a, b) {
+          let bp = a,
+            v = 0;
+          for (let i = 0; i <= 600; i++) {
+            const q = 10 ** (-3 + ((log10(b) + 3) * i) / 600),
+              r = M.asym(a, q, m5);
+            if (r > v) {
+              v = r;
+              bp = q;
+            }
+          }
+          return { bp, v };
+        }
+        function draw5() {
+          const a = 10 ** $("pa").value,
+            b = 10 ** $("pb").value,
+            R = M.asym(a, b, m5),
+            { bp, v } = top5(a, b);
+          $("pao").textContent = pct(a);
+          $("pbo").textContent = pct(b);
+          const up = v / R - 1;
+          $("best").disabled = up < 0.0005;
+          $("say5").innerHTML =
+            up < 0.0005
+              ? `At this setting, slowing link B down would not help.`
+              : `Link B is too fast. Slowing it to about ${pct(bp)} would deliver <b>${
+                  up < 0.1 ? (up * 100).toFixed(1) : round(up * 100)
+                }% more</b> usable pairs.`;
+          const s = $("asym"),
+            w = s.clientWidth;
+          if (!w) return;
+          const H = 290,
+            l = 14,
+            r = 14,
+            t = 34,
+            bt = 48,
+            x = (q) => l + ((log10(q) + 2.5) / 2.3) * (w - l - r);
+          const pts = [];
+          let mx = 0;
+          for (let i = 0; i <= 200; i++) {
+            const q = 10 ** (-2.5 + (2.3 * i) / 200),
+              f = M.asym(a, q, m5);
+            mx = max(mx, f);
+            pts.push([x(q), f]);
+          }
+          const y = (f) => H - bt - (f / mx) * (H - bt - t);
+          let o = line(l, H - bt, w - r, H - bt, D, 1);
+          o += line(x(a), t + 14, x(a), H - bt, A, 1.5, 'stroke-dasharray="3 4"') + text(x(a) + 6, H - bt - 10, "same as A", A);
+          o +=
+            path(
+              pts.map((q) => [q[0], y(q[1])]),
+              B
+            ) + text(l, 16, "usable pairs per attempt");
+          if (up >= 0.0005) {
+            o += dot(x(bp), y(v), 8, "none", `stroke="${W}" stroke-width="2.5"`) + text(clampX(x(bp), w, 30), y(v) + 28, "best", W, "middle");
+          }
+          o += line(x(b), y(R), x(b), H - bt, P, 2) + dot(x(b), y(R), 10, W) + dot(x(b), y(R), 6, P);
+          for (const q of [0.01, 0.03, 0.1, 0.3]) o += text(x(q), H - bt + 20, pct(q), W, "middle");
+          o += text(w / 2, H - 6, "success chance of link B per attempt", W, "middle");
+          s.innerHTML = o;
+        }
+        $("pa").oninput = $("pb").oninput = draw5;
+        $("best").onclick = () => {
+          $("pb").value = log10(top5(10 ** $("pa").value, 10 ** $("pb").value).bp);
+          draw5();
+        };
+
+        /* ---- guesses ---- */
+        const gs = [
+          [
+            "Fiber passes 1 photon in 250 over 120 km. How many pass over 60 km?",
+            ["1 in 125", "About 1 in 16", "1 in 200"],
+            1,
+            "Loss multiplies with distance. Half the distance gives the square root: about 1 in 16. That is why short links help so much.",
+          ],
+          [
+            "The memory lifetime doubles. What happens to the time a pair can usefully wait?",
+            ["It roughly doubles", "It stays the same", "It grows ten times"],
+            0,
+            "The useful window is proportional to the memory lifetime, rounded down to whole attempts. Try it with the slider.",
+          ],
+          [
+            "A stored pair has just become too faded to use. What is the best move?",
+            ["Keep waiting, the other link may be close", "Throw it away and start again at once"],
+            1,
+            "Waiting longer can only produce a pair that will be rejected. Starting again gives both links a fresh chance.",
+          ],
+          [
+            "Your chain has too many links to reach the target. Would a perfect memory fix it?",
+            ["Yes", "No"],
+            1,
+            "The errors come from the links and swaps themselves. You need better parts, fewer links or a way to repair errors.",
+          ],
+          [
+            "One link is slow and one is fast. Which should get the better memory?",
+            ["The slow link", "The fast link"],
+            1,
+            "The fast link usually finishes first, so its pair is the one that has to wait.",
+          ],
+        ];
+        document.querySelectorAll(".guess").forEach((e) => {
+          const [q, o, a, why] = gs[e.dataset.g];
+          e.innerHTML = `<h2>Take a guess</h2><p>${q}</p>${o.map((t) => `<button>${t}</button>`).join("")}<div aria-live="polite"></div>`;
+          const b = [...e.querySelectorAll("button")];
+          b.forEach(
+            (x, i) =>
+              (x.onclick = () => {
+                b.forEach((z, j) => {
+                  z.className = (j === a ? "right " : "") + (j === i ? "mine" : "");
+                });
+                e.lastChild.textContent = (i === a ? "Yes. " : "Not quite. ") + why;
+              })
+          );
+        });
+
+        /* ---- narration: audio/page-1.mp3 to page-6.mp3. To change the voice, replace those files. The audio/*.txt scripts spell numbers out so that they are spoken correctly. ---- */
+        const words = [
+          "To connect two distant places by quantum communication, we send single photons through optical fiber. Most of them never arrive. Over 120 kilometers, only about 1 photon in 250 gets through. We cannot simply amplify the signal, because an unknown quantum state cannot be copied. Instead, a quantum repeater splits the route into shorter links. Add some links, and watch how many more photons make it across.",
+          "Both links keep trying at the same time, but one gets lucky first. Its entangled pair goes into a quantum memory and waits for the other link. While it waits, it fades. Think of two dishes that must be served together: whichever is ready first goes cold. If the wait is too long, the pair is no longer good enough to use. Try a few rounds, and see how often that happens.",
+          "Now the main question of the paper. How long should you wait before you throw the stored pair away and start again? Too early, and you waste good pairs. Too late, and you waste time. The best moment is exactly when the pair becomes useless. In our example, this delivers usable pairs 1.63 times as fast as always waiting, with the same quality. For two identical links, the gain is always less than 3. Move the slider, then start the race.",
+          "Suppose the memory were perfect, and nothing ever faded. Could the chain then be as long as we like? No. Every link and every swap adds a small error, and these errors multiply. With parts that are 99% good, 3 links is the limit for our target quality. With 99.9%, it is 35. So better parts come first, and longer chains second.",
+          "Here is a surprise. Suppose one link is slow, and you make the other one faster. If you always wait for both, that can make things worse. The fast link finishes early, and its pair sits in memory for longer, fading. So using the best value of each link does not give a true upper limit. In the most extreme case tested, the best rate was 44% higher than that supposed limit. Press the button to find the best speed for link B.",
+          "What should you remember? Some limits come from the hardware, and others only from the rule we choose. Giving up at the right moment makes two identical links faster, at no cost in quality. Imperfect parts limit the length of a chain, even with perfect memory. And with unequal links, faster is not always better. The table shows what was already known and what this paper adds. To go deeper, follow the link to the full paper.",
+        ];
+        /* start time of every word, in seconds; written by my_voice/make_highlights.py */
+        const marks = [
+          [
+            0.0, 0.6, 0.98, 1.42, 1.86, 2.32, 2.88, 3.34, 4.52, 5.02, 5.34, 5.92, 6.54, 7.08, 7.68, 9.46, 9.7, 9.86, 10.16, 10.48, 11.48, 12.1, 12.8,
+            14.6, 15.28, 15.71, 16.14, 16.76, 17.3, 17.92, 19.06, 20.94, 21.0, 21.22, 21.68, 22.46, 22.9, 23.32, 24.2, 24.7, 24.98, 25.54, 26.08,
+            26.62, 27.04, 28.76, 29.26, 29.38, 29.8, 30.68, 31.5, 31.88, 32.14, 32.44, 32.88, 34.68, 34.76, 35.02, 35.5, 35.9, 36.3, 36.6, 36.86,
+            37.2, 37.74, 38.3, 38.54,
+          ],
+          [
+            0.0, 0.66, 1.1, 1.44, 1.82, 2.08, 2.2, 2.5, 3.08, 3.56, 3.92, 4.2, 4.58, 6.24, 6.38, 7.1, 7.34, 7.78, 8.18, 8.42, 8.76, 9.36, 10.12,
+            10.52, 10.84, 11.12, 11.44, 12.14, 12.52, 12.74, 13.26, 13.48, 14.96, 15.04, 15.26, 15.42, 15.94, 16.46, 16.78, 17.1, 17.44, 18.68, 19.02,
+            19.24, 19.64, 20.06, 20.4, 21.38, 21.9, 22.02, 22.34, 22.64, 22.96, 23.58, 23.78, 24.08, 24.36, 24.58, 24.94, 25.22, 25.52, 25.76, 26.08,
+            27.0, 27.28, 27.54, 28.14, 28.86, 29.2, 29.48, 30.06, 30.42,
+          ],
+          [
+            0.0, 0.78, 0.94, 1.18, 1.66, 2.0, 2.14, 3.6, 3.66, 4.02, 4.34, 4.62, 4.98, 5.54, 5.92, 6.22, 6.38, 6.8, 7.1, 7.54, 8.06, 8.4, 9.96, 9.96,
+            10.38, 10.88, 11.06, 11.42, 11.7, 12.48, 12.92, 13.52, 13.92, 14.18, 15.24, 15.9, 16.32, 16.6, 17.04, 17.38, 17.76, 18.18, 18.36, 18.62,
+            19.0, 20.16, 20.68, 20.9, 21.56, 21.82, 22.3, 22.76, 24.19, 25.62, 25.92, 26.3, 26.72, 26.9, 27.32, 27.84, 28.72, 28.88, 29.18, 30.68,
+            30.72, 31.08, 31.68, 32.54, 32.68, 32.98, 33.26, 33.64, 34.04, 34.59, 35.72, 35.84, 35.96, 36.62, 36.86, 37.2, 37.56,
+          ],
+          [
+            0.0, 0.38, 0.66, 1.0, 1.34, 1.9, 2.48, 2.84, 3.38, 5.3, 5.32, 5.52, 5.78, 6.04, 6.24, 6.5, 6.8, 7.02, 7.22, 8.66, 8.98, 9.38, 9.78, 10.0,
+            10.24, 10.64, 11.06, 11.3, 11.6, 12.08, 12.58, 12.9, 13.4, 14.6, 15.28, 15.74, 16.0, 16.66, 17.32, 18.12, 18.3, 18.66, 18.86, 18.98, 19.4,
+            19.72, 20.12, 20.58, 22.26, 23.16, 24.36, 24.94, 25.18, 27.18, 27.3, 27.76, 28.3, 28.6, 30.04, 30.22, 30.66, 31.1,
+          ],
+          [
+            0.0, 0.48, 0.64, 0.78, 2.22, 2.46, 2.9, 3.26, 3.48, 3.92, 5.18, 5.62, 5.98, 6.18, 6.46, 6.72, 7.66, 8.24, 8.38, 8.82, 9.3, 9.56, 10.08,
+            10.26, 10.46, 10.76, 11.1, 12.68, 12.76, 13.0, 13.36, 13.84, 14.46, 14.94, 15.22, 15.5, 15.86, 16.28, 16.74, 17.1, 17.72, 18.5, 19.08,
+            19.52, 19.86, 20.14, 20.66, 20.96, 21.24, 21.66, 22.34, 22.7, 23.02, 23.26, 23.54, 23.96, 24.46, 25.2, 25.38, 25.66, 26.22, 26.7, 27.7,
+            27.9, 28.18, 28.54, 29.36, 30.18, 30.92, 31.46, 31.86, 32.24, 34.0, 34.12, 34.34, 34.68, 34.98, 35.34, 35.74, 35.98, 36.44, 36.84, 37.12,
+          ],
+          [
+            0.0, 0.64, 0.88, 1.12, 2.06, 2.74, 3.12, 3.48, 3.82, 4.0, 4.78, 5.48, 5.84, 6.24, 6.66, 6.98, 7.28, 7.54, 9.04, 9.18, 9.58, 9.74, 9.84,
+            10.08, 10.5, 10.9, 11.26, 11.86, 12.3, 13.02, 13.62, 13.9, 14.62, 14.9, 16.38, 16.94, 17.46, 18.28, 18.9, 19.24, 19.5, 19.66, 20.16,
+            20.42, 20.78, 21.2, 21.98, 22.62, 22.9, 23.44, 23.86, 24.44, 25.18, 25.46, 25.8, 26.64, 27.22, 27.58, 27.96, 28.6, 28.84, 29.26, 29.66,
+            30.14, 30.46, 30.74, 31.16, 31.86, 32.62, 32.78, 33.4, 33.72, 33.96, 34.36, 34.74, 34.88, 35.26,
+          ],
+        ];
+        const snd = new Audio();
+        let said = 0;
+        snd.preload = "none";
+        const clock = (s) => floor(s / 60) + ":" + String(floor(s % 60)).padStart(2, "0");
+        const voice = words.map((w, i) => {
+          const d = document.createElement("div");
+          d.className = "voice";
+          d.innerHTML =
+            '<button class="play">Listen to this page</button><span></span><button class="txt" aria-expanded="false">Show text</button><p hidden></p>';
+          const [b, s, x, p] = d.children;
+          p.innerHTML = w
+            .split(" ")
+            .map((t) => "<span>" + t + "</span>")
+            .join(" ");
+          const say = [...p.children];
+          const text = (on) => {
+            p.hidden = !on;
+            x.setAttribute("aria-expanded", on);
+            x.textContent = on ? "Hide text" : "Show text";
+          };
+          x.onclick = () => text(p.hidden);
+          b.onclick = () => {
+            if (said !== i + 1) {
+              said = i + 1;
+              snd.src = "audio/page-" + said + ".mp3";
+              text(true);
+            }
+            if (snd.paused)
+              snd.play().catch((e) => {
+                if (e.name !== "AbortError") s.textContent = "The audio could not be played.";
+              });
+            else snd.pause();
+          };
+          document.querySelector("#p" + (i + 1) + " .lead").after(d);
+          return { b, s, say };
+        });
+        /* highlight the word being spoken */
+        let lit = null;
+        const light = (e) => {
+          if (e !== lit) {
+            lit?.classList.remove("now");
+            e?.classList.add("now");
+            lit = e || null;
+          }
+        };
+        const follow = () => {
+          if (!said) return light(null);
+          const m = marks[said - 1],
+            e = voice[said - 1].say;
+          if (!m || m.length !== e.length) return;
+          let k = -1;
+          while (k + 1 < m.length && m[k + 1] <= snd.currentTime + 0.04) k++;
+          light(snd.ended ? null : e[k]);
+          if (!snd.paused) requestAnimationFrame(follow);
+        };
+        snd.addEventListener("playing", follow);
+        snd.addEventListener("seeked", follow);
+        snd.addEventListener("ended", () => light(null));
+        const quiet = () => {
+          snd.pause();
+          if (said) {
+            voice[said - 1].b.textContent = "Listen to this page";
+            voice[said - 1].s.textContent = "";
+          }
+          said = 0;
+          light(null);
+        };
+        snd.onplay =
+          snd.onpause =
+          snd.onended =
+            () => {
+              if (said)
+                voice[said - 1].b.textContent = snd.ended || (!snd.currentTime && snd.paused) ? "Listen again" : snd.paused ? "Continue" : "Pause";
+            };
+        snd.ontimeupdate = () => {
+          if (said && snd.duration) voice[said - 1].s.textContent = clock(snd.currentTime) + " / " + clock(snd.duration);
+        };
+
+        /* ---- turning pages ---- */
+        const pages = [...document.querySelectorAll(".page")],
+          draws = [reset1, draw2, () => draw3(true), draw4, draw5, () => {}];
+        let cur = 0;
+        $("tabs").innerHTML = pages
+          .map((s, i) => `<a href="#${i + 1}" aria-label="Page ${i + 1}: ${s.querySelector("h1").textContent}">${i + 1}</a>`)
+          .join("");
+        function show() {
+          const n = min(6, max(1, parseInt(location.hash.slice(1)) || 1)),
+            first = !cur;
+          if (n === cur) return;
+          quiet();
+          cur = n;
+          pages.forEach((s, i) => s.classList.toggle("on", i === n - 1));
+          [...$("tabs").children].forEach((a, i) => (i === n - 1 ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+          $("prev").style.visibility = n > 1 ? "" : "hidden";
+          $("prev").href = "#" + (n - 1);
+          $("next").href = "#" + (n < 6 ? n + 1 : 1);
+          $("next").textContent = n < 6 ? "Next: " + pages[n].querySelector("h1").textContent + " →" : "Start again";
+          draws[n - 1]();
+          if (!first) {
+            scrollTo(0, 0);
+            pages[n - 1].querySelector("h1").focus({ preventScroll: true });
+          }
+        }
+        addEventListener("hashchange", show);
+        addEventListener("keydown", (e) => {
+          if (e.target.matches("input") || e.altKey || e.ctrlKey || e.metaKey) return;
+          const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+          if (d && cur + d > 0 && cur + d < 7) location.hash = cur + d;
+        });
+        let wide = innerWidth;
+        addEventListener("resize", () => {
+          if (innerWidth !== wide) {
+            wide = innerWidth;
+            cur === 1 ? draw1() : draws[cur - 1]();
+          }
+        });
+        limits();
+        bars();
+        draw3(true);
+        show();
+        if (!calm) requestAnimationFrame(tick);
+      }
+    </script>
+  </body>
+</html>
