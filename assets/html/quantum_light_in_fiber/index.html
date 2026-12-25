@@ -1,0 +1,1398 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <meta charset="utf-8" />
+    <title>Keeping quantum light aligned in fiber</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      name="description"
+      content="A six-page interactive explainer of fading-memory Kalman tracking for polarization mode dispersion in quantum links, based on the paper by O. Alnaseri and co-authors in IEEE Access."
+    />
+    <script>
+      /* Follow the al-folio light/dark choice when served from the same site. */
+      try {
+        const t = localStorage.getItem("theme");
+        if (t === "dark" || t === "light") document.documentElement.dataset.theme = t;
+      } catch (e) {}
+      document.documentElement.classList.add("js");
+    </script>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#fff, #170d1c);
+        --ink: light-dark(#22132a, #f3ebf6);
+        --soft: light-dark(#62506c, #bdabc8);
+        --line: light-dark(#ddd2e3, #43304f);
+        --tint: light-dark(#f5eff8, #24152c);
+        --acc: light-dark(#b3145c, #ff7db2);
+        --stage: #2a1533;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          17px/1.6 "Avenir Next",
+          "Segoe UI Variable Text",
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .pad {
+        padding-left: max(5vw, 16px);
+        padding-right: max(5vw, 16px);
+      }
+      .in {
+        max-width: 1080px;
+        margin: auto;
+      }
+      a {
+        color: var(--acc);
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+      }
+      :focus-visible {
+        outline: 3px solid #ff7db2;
+        outline-offset: 3px;
+      }
+      nav .in {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 20px;
+        padding-block: 10px;
+      }
+      nav b {
+        margin-right: auto;
+      }
+      nav .tabs {
+        display: flex;
+        gap: 4px;
+      }
+      nav .tabs a {
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        text-decoration: none;
+        color: var(--ink);
+      }
+      nav .tabs a[aria-current] {
+        background: var(--ink);
+        color: var(--bg);
+        font-weight: 600;
+      }
+      .js .page {
+        display: none;
+      }
+      .js .page.on {
+        display: block;
+      }
+      .stage {
+        background: var(--stage);
+        color: #f7effa;
+        padding-block: clamp(24px, 4vw, 48px);
+      }
+      h1 {
+        font-size: clamp(32px, 4.8vw, 50px);
+        line-height: 1.07;
+        margin: 0 0 12px;
+        font-weight: 650;
+        letter-spacing: -0.015em;
+        max-width: 20ch;
+        text-wrap: balance;
+      }
+      h1:focus {
+        outline: 0;
+      }
+      .lead {
+        font-size: 19px;
+        line-height: 1.5;
+        margin: 0 0 22px;
+        max-width: 62ch;
+        color: #e2d3e9;
+      }
+      h2 {
+        font-size: 22px;
+        line-height: 1.25;
+        margin: 0 0 8px;
+      }
+      p {
+        margin: 0 0 14px;
+        max-width: 66ch;
+      }
+      svg,
+      canvas {
+        display: block;
+        width: 100%;
+      }
+      .ctl {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px 28px;
+        align-items: end;
+        margin-top: 18px;
+      }
+      .ctl label {
+        flex: 1 1 220px;
+        max-width: 340px;
+        font-size: 15px;
+      }
+      .ctl output {
+        float: right;
+        font-weight: 650;
+        font-variant-numeric: tabular-nums;
+      }
+      input[type="range"] {
+        display: block;
+        width: 100%;
+        height: 32px;
+        margin: 0;
+        accent-color: #ff7db2;
+      }
+      .stage button {
+        min-height: 44px;
+        padding: 8px 18px;
+        border-radius: 22px;
+        border: 1px solid #a88bb8;
+        background: none;
+        color: #fff;
+        cursor: pointer;
+      }
+      .stage button.go {
+        background: #ff7db2;
+        border-color: #ff7db2;
+        color: #2a1533;
+        font-weight: 650;
+      }
+      .stage button:hover {
+        border-color: #fff;
+      }
+      .stage button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      .voice {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px 14px;
+        align-items: center;
+        margin: 0 0 22px;
+      }
+      .voice > span {
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+        color: #e2d3e9;
+      }
+      .voice p {
+        flex-basis: 100%;
+        margin: 4px 0 0;
+        color: #e2d3e9;
+      }
+      .voice p {
+        font-size: 18px;
+        line-height: 1.65;
+      }
+      .voice .now {
+        background: #ff7db2;
+        color: #2a1533;
+        border-radius: 3px;
+        box-shadow: 0 0 0 3px #ff7db2;
+      }
+      .voice .txt {
+        border-color: transparent;
+        text-decoration: underline;
+        padding-inline: 6px;
+      }
+      .say {
+        margin: 16px 0 0;
+        font-size: 18px;
+        min-height: 3.2em;
+        max-width: 70ch;
+        font-variant-numeric: tabular-nums;
+      }
+      .say b {
+        color: #ff9cc5;
+      }
+      .body {
+        display: grid;
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+        gap: 28px 56px;
+        padding-block: clamp(28px, 4vw, 48px);
+      }
+      .guess {
+        background: var(--tint);
+        border-radius: 14px;
+        padding: 20px 22px;
+        align-self: start;
+      }
+      .guess p {
+        font-weight: 600;
+        margin-bottom: 12px;
+      }
+      .guess button {
+        display: block;
+        width: 100%;
+        min-height: 44px;
+        text-align: left;
+        margin-top: 8px;
+        padding: 8px 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--bg);
+        color: var(--ink);
+        cursor: pointer;
+      }
+      .guess button:hover {
+        border-color: var(--ink);
+      }
+      .guess button.right {
+        border: 2px solid var(--acc);
+        font-weight: 600;
+      }
+      .guess button.mine:not(.right) {
+        text-decoration: line-through;
+        color: var(--soft);
+      }
+      .guess div {
+        margin-top: 12px;
+        font-size: 16px;
+      }
+      details {
+        border-top: 1px solid var(--line);
+        padding-top: 4px;
+        margin-top: 20px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+      }
+      summary::before {
+        content: "+";
+        width: 1.2em;
+        color: var(--acc);
+      }
+      details[open] summary::before {
+        content: "\2212";
+      }
+      .eq {
+        overflow-x: auto;
+        background: var(--tint);
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin: 0 0 14px;
+        white-space: nowrap;
+        font-family: Cambria, Georgia, serif;
+        font-size: 18px;
+      }
+      .src {
+        font-size: 15px;
+        color: var(--soft);
+      }
+      .rules {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 24px 40px;
+        margin-top: 8px;
+      }
+      .rules strong {
+        display: block;
+        font-size: clamp(38px, 5vw, 56px);
+        line-height: 1.1;
+        color: #ff9cc5;
+        font-weight: 650;
+      }
+      .rules p {
+        margin: 6px 0 0;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        font-size: 16px;
+      }
+      td,
+      th {
+        text-align: left;
+        vertical-align: top;
+        padding: 10px 14px 10px 0;
+        border-top: 1px solid var(--line);
+      }
+      .turn {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        border-top: 1px solid var(--line);
+        padding-block: 14px 32px;
+      }
+      .turn a {
+        min-height: 44px;
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+      }
+      footer {
+        background: var(--tint);
+        padding-block: 22px;
+        font-size: 15px;
+      }
+      footer p {
+        margin: 0;
+        max-width: 90ch;
+      }
+      @media (max-width: 760px) {
+        .body,
+        .rules {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .lead {
+          font-size: 18px;
+        }
+      }
+      .lane {
+        display: grid;
+        grid-template-columns: minmax(0, 230px) minmax(0, 1fr);
+        gap: 4px 16px;
+        align-items: center;
+        margin-bottom: 12px;
+      }
+      .lane i {
+        display: inline-block;
+        vertical-align: middle;
+        height: 30px;
+        border-radius: 4px;
+        background: #b9a8c4;
+        margin-right: 10px;
+      }
+      .lane.new i {
+        background: #ff7db2;
+      }
+      .lane small {
+        display: block;
+        font-size: 14px;
+        color: #e2d3e9;
+      }
+      svg text {
+        font:
+          14px system-ui,
+          sans-serif;
+        fill: #e2d3e9;
+      }
+      @media (max-width: 760px) {
+        .lane {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="pad" aria-label="Pages">
+      <div class="in">
+        <b>Quantum light in fiber</b>
+        <div class="tabs" id="tabs"></div>
+      </div>
+    </nav>
+    <main>
+      <section class="page" id="p1">
+        <div class="stage pad">
+          <div class="in">
+            <h1 tabindex="-1">Fiber twists quantum light</h1>
+            <p class="lead">
+              A photon can carry a quantum state in its polarization. On the way through the fiber, that state gets turned, and the turn keeps
+              changing.
+            </p>
+            <canvas
+              id="ball"
+              height="300"
+              role="img"
+              aria-label="A sphere with three faint arrows for the states sent and three bright arrows for the states received, turned by the fiber"
+            ></canvas>
+            <div class="ctl">
+              <label for="phi"
+                >Size of the twist <output id="phio"></output><input type="range" id="phi" min="0" max="180" step="1" value="57"
+              /></label>
+              <label for="spd"
+                >How fast the fiber drifts <output id="spdo"></output><input type="range" id="spd" min="0" max="3" step="1" value="1"
+              /></label>
+              <button class="go" id="hit">Disturb the fiber</button>
+            </div>
+            <p class="say" id="say1" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="in body">
+            <div>
+              <h2>What you see</h2>
+              <p>
+                Every polarization state is a point on a ball, called the <b>Bloch sphere</b>. The faint arrows are 3 states as they were sent. The
+                bright arrows are the same states after the fiber.
+              </p>
+              <p>
+                The cause is <b>polarization mode dispersion</b>, or PMD. Fiber is never perfectly round, so different polarizations travel at
+                slightly different speeds. Temperature and movement change this all the time, and each color of light is turned a little differently.
+              </p>
+              <p>
+                The <b>match</b>, called fidelity in the paper, is 100% when nothing is turned. In the paper’s simulated 50&nbsp;km fiber, the twist
+                is about 57° and its direction wanders. Without correction, the match is only 77%.
+              </p>
+              <details>
+                <summary>Show the formula</summary>
+                <div class="eq">match = cos²(φ/2)</div>
+                <p>φ is the size of the twist. In the paper the twist direction has length 1, so φ is 1 radian, or 57°.</p>
+                <p class="src">Paper: Quantum PMD Channel Model, equations 13 to 16.</p>
+              </details>
+            </div>
+            <div class="guess" data-g="0"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p2">
+        <div class="stage pad">
+          <div class="in">
+            <h1 tabindex="-1">Undo the twist with one turn back</h1>
+            <p class="lead">Any twist, however it came about, is a single turn around a single axis. Find the turn that cancels it.</p>
+            <canvas
+              id="ball2"
+              height="300"
+              role="img"
+              aria-label="The same sphere after your correction. When you find the right turn, bright and faint arrows overlap"
+            ></canvas>
+            <div class="ctl">
+              <label for="ax"
+                >Direction of your axis <output id="axo"></output><input type="range" id="ax" min="0" max="355" step="5" value="0"
+              /></label>
+              <label for="ti">Tilt of your axis <output id="tio"></output><input type="range" id="ti" min="-90" max="90" step="5" value="0" /></label>
+              <label for="am">Size of your turn <output id="amo"></output><input type="range" id="am" min="0" max="150" step="5" value="0" /></label>
+              <button class="go" id="newt">New twist</button><button id="ans">Show the answer</button>
+            </div>
+            <p class="say" id="say2" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="in body">
+            <div>
+              <h2>4 numbers for one turn</h2>
+              <p>
+                The paper stores each turn as a <b>quaternion</b>: 4 numbers whose squares add up to 1. One number says how far to turn, the other 3
+                say around which axis.
+              </p>
+              <p>
+                That suits quantum light. A lossless fiber can only turn the state, never stretch it. Because the 4 numbers are always scaled back to
+                1, the correction is always a real turn. Two turns are combined by one multiplication.
+              </p>
+              <p>
+                In a real link nobody gives you the answer. A quantum state cannot be copied, and measuring it disturbs it. So the receiver has to
+                follow the changing twist step by step.
+              </p>
+              <details>
+                <summary>Show the formula</summary>
+                <div class="eq">
+                  q = [cos(φ/2), &nbsp; sin(φ/2) · axis] &nbsp;&nbsp;&nbsp; q<sub>out</sub> = q<sub>c</sub><sup>*</sup> ⊗ q<sub>channel</sub>
+                </div>
+                <p>
+                  q<sub>c</sub> is the correction and the star means the turn in the opposite direction. Direction and tilt together let the axis
+                  point anywhere, as in the paper.
+                </p>
+                <p class="src">Paper: equations 14, 15 and 18.</p>
+              </details>
+            </div>
+            <div class="guess" data-g="1"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p3">
+        <div class="stage pad">
+          <div class="in">
+            <h1 tabindex="-1">How far should you trust one measurement?</h1>
+            <p class="lead">
+              Each new measurement says how wrong the correction is, but measurements are noisy. How much of the error should you fix at once?
+            </p>
+            <svg id="trk" height="280" role="img" aria-label="Remaining error over time, with a sudden change of the fiber in the middle"></svg>
+            <div class="ctl">
+              <label for="gn"
+                >Share of the error fixed per step <output id="gno"></output><input type="range" id="gn" min="5" max="100" step="5" value="20"
+              /></label>
+              <button class="go" id="trn">Try another fiber</button>
+            </div>
+            <p class="say" id="say3" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="in body">
+            <div>
+              <h2>Like steering a car in side wind</h2>
+              <p>
+                If you react to every small shake, you swerve. If you hardly react, a gust pushes you off the road. The same choice exists here: a
+                small share is calm but slow, a large share is fast but nervous.
+              </p>
+              <p>
+                A <b>Kalman filter</b> chooses this share by itself. It keeps track of how unsure it is. When it is unsure, it trusts the new
+                measurement more. When it feels sure, it trusts its own memory.
+              </p>
+              <p>
+                That works well while the fiber drifts slowly. The problem comes with a sudden change: the filter still feels sure, although its
+                memory is now wrong.
+              </p>
+              <details>
+                <summary>Show the formula</summary>
+                <div class="eq">K = P / (P + R) &nbsp;&nbsp;&nbsp; correction = K · error</div>
+                <p>
+                  P is how unsure the filter is, R is how noisy a measurement is, and K is the share. The measurements in this picture are much
+                  noisier than in the paper (about 10° in each direction), so that you can see the effect.
+                </p>
+                <p class="src">Paper: equations 30 to 32.</p>
+              </details>
+            </div>
+            <div class="guess" data-g="2"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p4">
+        <div class="stage pad">
+          <div class="in">
+            <h1 tabindex="-1">Forget when you are surprised</h1>
+            <p class="lead">
+              This is the idea of the paper. If the error is suddenly much larger than expected, the old memory is out of date, so let it fade.
+            </p>
+            <svg
+              id="race"
+              height="280"
+              role="img"
+              aria-label="Match after a sudden change, for the standard filter and for the filter with fading memory"
+            ></svg>
+            <div class="ctl">
+              <label for="lm"
+                >Memory it must keep per step <output id="lmo"></output><input type="range" id="lm" min="0" max="6" step="1" value="2"
+              /></label>
+              <button class="go" id="jmp">Disturb the fiber again</button>
+            </div>
+            <p class="say" id="say4" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="in body">
+            <div>
+              <h2>A filter that notices its own mistakes</h2>
+              <p>
+                The filter always expects some error. At every step, it compares the real error with the expected one. If they are similar, it keeps
+                its memory. If the real error is far too large, it <b>fades the memory</b>: it treats what it knew as less certain and trusts the new
+                measurement more.
+              </p>
+              <p>So it can be calm most of the time and fast when it matters. Once the error is small again, the memory comes back on its own.</p>
+              <p>
+                The slider sets how strongly it may forget. The paper lists a mild limit of 98%. This small model leaves out the paper’s link between
+                neighboring colors, and it needs stronger forgetting to show a clear effect.
+              </p>
+              <details>
+                <summary>Show the formula</summary>
+                <div class="eq">P<sub>new</sub> = P<sub>old</sub> / λ + Q &nbsp;&nbsp;&nbsp; λ = exp(−0.1 · max(0, surprise − 1))</div>
+                <p>
+                  λ is the memory kept and is never allowed below the limit you set. The surprise is the squared error divided by what the filter
+                  expected, called NIS in the paper. Q is the normal drift per step. The model uses the paper’s Q = 5·10<sup>−5</sup> and R =
+                  5·10<sup>−4</sup>, 5 colors, and measurement noise that fits R.
+                </p>
+                <p class="src">Paper: equations 31, 34 and 35.</p>
+              </details>
+            </div>
+            <div class="guess" data-g="3"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p5">
+        <div class="stage pad">
+          <div class="in">
+            <h1 tabindex="-1">The calm filter was the slowest to recover</h1>
+            <p class="lead">The paper compares 4 methods in 500 simulated fiber runs. These are its published results.</p>
+            <div id="bars"></div>
+            <div class="ctl">
+              <label for="dr"
+                >How strongly the fiber drifts <output id="dro"></output><input type="range" id="dr" min="0" max="4" step="1" value="1"
+              /></label>
+            </div>
+            <p class="say" id="say5" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="in body">
+            <div>
+              <h2>Two different questions</h2>
+              <p>
+                <b>How fast does it recover?</b> The bars show the average number of steps until the filter follows the fiber again after a sudden
+                change. The standard Kalman filter is steady, but it comes last here. With fading memory, it comes first.
+              </p>
+              <p>
+                <b>Does it stay good enough?</b> The paper calls it an outage when the match falls below 95%. Move the slider: both Kalman filters
+                stay at 0 for every drift strength shown. So the gain from fading memory is in the speed of recovery, not in the outages.
+              </p>
+              <p>
+                The two simpler methods are gradient steps, called QLMS, and recursive least squares, called QRLS. QLMS also starts slowly: it needs
+                about 200 steps before its match is high.
+              </p>
+              <p class="src">Paper: Figures 2b, 2c and 2f. The recovery times are averages, and QLMS varies a lot from run to run.</p>
+            </div>
+            <div class="guess" data-g="4"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p6">
+        <div class="stage pad">
+          <div class="in">
+            <h1 tabindex="-1">What to take away</h1>
+            <p class="lead">Stay calm while the fiber drifts slowly, and forget quickly when it jumps.</p>
+            <div class="rules">
+              <div>
+                <strong>77%</strong>
+                <p>The match without any correction, in the paper’s simulated 50&nbsp;km fiber.</p>
+              </div>
+              <div>
+                <strong>4.6 → 1.0</strong>
+                <p>Average steps to recover from a sudden change, for the standard Kalman filter and with fading memory.</p>
+              </div>
+              <div>
+                <strong>0 outages</strong>
+                <p>For both Kalman filters, at every drift strength shown, with a limit of 95% match.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="pad">
+          <div class="in body">
+            <div>
+              <h2>What was known and what is new</h2>
+              <div style="overflow-x: auto">
+                <table>
+                  <tr>
+                    <th>Known before</th>
+                    <th>Added by this paper</th>
+                  </tr>
+                  <tr>
+                    <td>Quaternions describe turns of a polarization state</td>
+                    <td>The fiber and its correction are both modeled as quaternions, for 5 colors across 40 nm</td>
+                  </tr>
+                  <tr>
+                    <td>Kalman filters for turning objects, such as satellites</td>
+                    <td>A version for quantum light in fiber that fades its memory when it is surprised</td>
+                  </tr>
+                  <tr>
+                    <td>Each method studied on its own</td>
+                    <td>4 methods compared on the same simulated fibers</td>
+                  </tr>
+                </table>
+              </div>
+              <h2 style="margin-top: 36px">What the results do not cover</h2>
+              <p>
+                These are simulations, not measurements on a real fiber. The filter gets a reading of the twist at every step, and its settings were
+                tuned by hand. The work treats single photons one at a time. Entangled photons are still an open direction.
+              </p>
+              <h2 style="margin-top: 36px">Read the paper</h2>
+              <p>
+                O. Alnaseri, Y. Himeur, S. Titouni, J. Timmermann and S. Atalla, “Fading-Memory Quaternion-Based Kalman Filter for Quantum Channel PMD
+                Compensation,” <i>IEEE Access</i>, vol. 14, pp. 46943–46952, 2026.
+                <a href="https://doi.org/10.1109/ACCESS.2026.3675938">doi.org/10.1109/ACCESS.2026.3675938</a>
+              </p>
+              <p>The code project is <a href="https://github.com/oalnaseri/QCommE2E">QCommE2E on GitHub</a>.</p>
+            </div>
+            <div class="guess" data-g="5"></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="pad">
+        <div class="in turn"><a id="prev" href="#1">← Back</a><a id="next" href="#2">Next →</a></div>
+      </div>
+    </main>
+    <footer class="pad">
+      <div class="in">
+        <p>
+          The pictures on pages 1 to 4 are calculated in your browser with a simplified version of the paper’s model and random fibers, so they differ
+          a little each time. Page 5 shows the published values.
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      {
+        const $ = (i) => document.getElementById(i),
+          { floor, min, max, cos, sin, atan2, sqrt, exp, log, PI, abs, hypot, random } = Math;
+        const calm = matchMedia("(prefers-reduced-motion: reduce)").matches,
+          CY = "#5fd4f4",
+          PK = "#ff7db2",
+          OR = "#ffb057",
+          GR = "#8d7399";
+        const pct = (x) => (x * 100 > 99.4 && x < 0.9995 ? (x * 100).toFixed(1) : (x * 100).toFixed(0)) + "%";
+
+        /* ---- the paper's model: turns as quaternions, drifting fiber, Kalman filter with fading memory ---- */
+        const rng = (s) => () => {
+          s = (s + 0x6d2b79f5) | 0;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+        const M = {
+          mul: ([a, b, c, d], [w, x, y, z]) => [
+            a * w - b * x - c * y - d * z,
+            a * x + b * w + c * z - d * y,
+            a * y - b * z + c * w + d * x,
+            a * z + b * y - c * x + d * w,
+          ],
+          conj: (q) => [q[0], -q[1], -q[2], -q[3]],
+          Exp: (v) => {
+            const t = hypot(...v),
+              k = t < 1e-9 ? 0.5 : sin(t / 2) / t;
+            return [cos(t / 2), k * v[0], k * v[1], k * v[2]];
+          },
+          Log: (q) => {
+            const s = q[0] < 0 ? -1 : 1,
+              n = hypot(q[1], q[2], q[3]),
+              k = s * (n < 1e-9 ? 2 : (2 * atan2(n, s * q[0])) / n);
+            return [k * q[1], k * q[2], k * q[3]];
+          },
+          unit: (v) => {
+            const n = hypot(...v);
+            return v.map((x) => x / n);
+          },
+          turn: (q, v) => M.mul(M.mul(q, [0, ...v]), M.conj(q)).slice(1),
+          match: (q) => q[0] * q[0],
+          gauss: (r) => sqrt(-2 * log(1 - r())) * cos(2 * PI * r()),
+          g3: (r) => [M.gauss(r), M.gauss(r), M.gauss(r)],
+          drift: (b, g, r) => {
+            const n = M.g3(r);
+            return M.unit(b.map((x, i) => (1 - g) * x + g * n[i]));
+          },
+          color: [-2, -1, 0, 1, 2].map((i) => 1550 / (1550 + i * 10) - 1), // relative frequency of the five colors, 40 nm
+          twist: (b, c, k) => M.color.map((d) => M.Exp(M.unit(b.map((x, i) => 0.1 * (1 + 0.1 * sin((2 * PI * k) / 1000)) * x + 0.05 * d * c[i])))),
+          Q: 5e-5,
+          R: 5e-4,
+          steady: (Q, R) => {
+            let p = 1e-3;
+            for (let i = 0; i < 500; i++) {
+              p += Q;
+              p *= R / (p + R);
+            }
+            return p;
+          },
+          /* one sudden change at step `at`; keep = lowest memory per step (1 = standard filter). Returns the match after each correction. */
+          follow: ({ keep, seed, steps = 30, at = 8, far = false, noise = sqrt(5e-4) }) => {
+            const r = rng(seed),
+              o = [],
+              mem = [];
+            let b = M.unit(M.g3(r)),
+              c = M.unit(M.g3(r)),
+              p = M.steady(M.Q, M.R),
+              w = M.twist(b, c, 0);
+            for (let k = 0; k < steps; k++) {
+              b = M.drift(b, 0.01, r);
+              c = M.drift(c, 0.01, r);
+              if (k === at) {
+                let n;
+                do n = M.unit(M.g3(r));
+                while (far && n[0] * b[0] + n[1] * b[1] + n[2] * b[2] > 0.2);
+                b = n;
+              }
+              const x = M.twist(b, c, k),
+                e = x.map((q, f) => M.Log(M.mul(M.conj(w[f]), M.mul(M.Exp(M.g3(r).map((v) => v * noise)), q))));
+              const nis = e.flat().reduce((s, v) => s + v * v, 0) / (p + M.Q + M.R) / 15,
+                l = max(keep, min(1, exp(-0.1 * max(0, nis - 1))));
+              p = p / l + M.Q;
+              const g = p / (p + M.R);
+              p *= 1 - g;
+              w = w.map((q, f) => M.unit(M.mul(q, M.Exp(e[f].map((v) => v * g)))));
+              o.push(x.reduce((s, q, f) => s + M.match(M.mul(M.conj(w[f]), q)), 0) / 5);
+              mem.push(l);
+            }
+            return { o, mem };
+          },
+          /* average steps after the change until the match is above 99% again; counted like the paper, 0 = corrected at once */
+          recover: (keep, n = 400) => {
+            let s = 0;
+            for (let i = 0; i < n; i++) {
+              const o = M.follow({ keep, seed: 9000 + i, steps: 48 }).o;
+              const j = o.findIndex((v, k) => k >= 8 && v >= 0.99);
+              s += j < 0 ? 40 : j - 8;
+            }
+            return s / n;
+          },
+          /* page 3: fixed share g, noisy measurements. Returns the remaining error in degrees. */
+          fixed: ({ g, seed, steps = 100, at = 50, noise = (10 * PI) / 180, far = false }) => {
+            const r = rng(seed),
+              o = [];
+            let b = M.unit(M.g3(r)),
+              w = M.Exp(b);
+            for (let k = 0; k < steps; k++) {
+              b = M.drift(b, 0.01, r);
+              if (k === at) {
+                let n;
+                do n = M.unit(M.g3(r));
+                while (far && n[0] * b[0] + n[1] * b[1] + n[2] * b[2] > 0);
+                b = n;
+              }
+              const x = M.Exp(b),
+                e = M.Log(M.mul(M.conj(w), M.mul(M.Exp(M.g3(r).map((v) => v * noise)), x)));
+              w = M.unit(M.mul(w, M.Exp(e.map((v) => v * g))));
+              o.push((hypot(...M.Log(M.mul(M.conj(w), x))) * 180) / PI);
+            }
+            return o;
+          },
+        };
+        window.LivebookModel = M;
+        /* published values, read from the paper's figures 2c and 2f */
+        const PUB = {
+          names: ["Fading-memory Kalman", "Least squares (QRLS)", "Gradient steps (QLMS)", "Standard Kalman"],
+          steps: [1, 2, 3.9, 4.6],
+          drift: [0.001, 0.005, 0.01, 0.02, 0.05],
+          out: [
+            [0, 0, 0, 0, 0],
+            [0, 0.4, 0.2, 0.2, 1],
+            [1, 1, 1, 1, 1],
+            [0, 0, 0, 0, 0],
+          ],
+        };
+
+        /* ---- the ball: faint arrows as sent, bright arrows as received ---- */
+        const VIEW = M.mul(M.Exp([-1.15, 0, 0]), M.Exp([0, 0, -0.6]));
+        function ball(id, q) {
+          const c = $(id),
+            w = c.clientWidth,
+            h = 300,
+            d = devicePixelRatio || 1;
+          if (!w) return;
+          if (c.width !== w * d) {
+            c.width = w * d;
+            c.height = h * d;
+          }
+          c.style.height = h + "px";
+          const x = c.getContext("2d");
+          x.setTransform(d, 0, 0, d, 0, 0);
+          x.clearRect(0, 0, w, h);
+          const R = 122,
+            X = w / 2,
+            Y = h / 2,
+            to = (v) => {
+              const [a, b, z] = M.turn(VIEW, v);
+              return [X + R * a, Y - R * b, z];
+            };
+          x.fillStyle = "#3a2145";
+          x.beginPath();
+          x.arc(X, Y, R, 0, 2 * PI);
+          x.fill();
+          const ring = (f) => {
+            for (let i = 0; i < 72; i++) {
+              const a = to(f((i * PI) / 36)),
+                b = to(f(((i + 1) * PI) / 36));
+              x.strokeStyle = a[2] > 0 ? "#8d7399" : "#54395f";
+              x.lineWidth = 1;
+              x.beginPath();
+              x.moveTo(a[0], a[1]);
+              x.lineTo(b[0], b[1]);
+              x.stroke();
+            }
+          };
+          ring((t) => [cos(t), sin(t), 0]);
+          ring((t) => [cos(t), 0, sin(t)]);
+          ring((t) => [0, cos(t), sin(t)]);
+          const arrow = (v, col, lw, al) => {
+            const p = to(v),
+              a = atan2(p[1] - Y, p[0] - X),
+              n = hypot(p[0] - X, p[1] - Y),
+              k = min(11, n);
+            x.globalAlpha = al;
+            x.strokeStyle = x.fillStyle = col;
+            x.lineWidth = lw;
+            x.beginPath();
+            x.moveTo(X, Y);
+            x.lineTo(p[0] - k * 0.7 * cos(a), p[1] - k * 0.7 * sin(a));
+            x.stroke();
+            x.beginPath();
+            x.moveTo(p[0], p[1]);
+            x.lineTo(p[0] - k * 1.3 * cos(a - 0.42), p[1] - k * 1.3 * sin(a - 0.42));
+            x.lineTo(p[0] - k * 1.3 * cos(a + 0.42), p[1] - k * 1.3 * sin(a + 0.42));
+            x.fill();
+            x.globalAlpha = 1;
+          };
+          const E = [
+              [1, 0, 0],
+              [0, 1, 0],
+              [0, 0, 1],
+            ],
+            C = [CY, OR, PK];
+          E.forEach((e, i) => arrow(e, C[i], 7, 0.3));
+          E.map((e, i) => [M.turn(q, e), C[i]])
+            .sort((a, b) => to(a[0])[2] - to(b[0])[2])
+            .forEach(([v, k]) => arrow(v, k, 3.5, 1));
+        }
+
+        /* page 1 */
+        let axis = M.unit([0.5, -0.6, 0.62]),
+          goal = axis;
+        const pic1 = () => ball("ball", M.Exp(axis.map((v) => (v * $("phi").value * PI) / 180)));
+        const draw1 = () => {
+          const p = +$("phi").value,
+            m = cos((p * PI) / 360) ** 2;
+          $("phio").textContent = p + "°";
+          $("spdo").textContent = ["Not at all", "Slowly", "Faster", "Very fast"][$("spd").value];
+          $("say1").innerHTML =
+            `A twist of ${p}° leaves a match of <b>${pct(m)}</b>. ` +
+            (p === 57
+              ? "This is the case in the paper."
+              : m >= 0.95
+                ? "This is above the 95% limit used on page 5."
+                : "The axis keeps wandering, so a fixed correction does not stay right.");
+          pic1();
+        };
+        $("phi").oninput = $("spd").oninput = draw1;
+        $("hit").onclick = () => {
+          let n;
+          do n = M.unit(M.g3(random));
+          while (n[0] * axis[0] + n[1] * axis[1] + n[2] * axis[2] > 0.3);
+          goal = n;
+          if (calm) {
+            axis = goal;
+            draw1();
+          }
+        };
+        let last = 0;
+        const tick = (t) => {
+          requestAnimationFrame(tick);
+          if (cur !== 1 || t - last < 33) return;
+          last = t;
+          const s = +$("spd").value;
+          goal = s ? M.drift(goal, [0, 0.012, 0.03, 0.07][s], random) : goal;
+          axis = M.unit(axis.map((v, i) => v + 0.16 * (goal[i] - v) + 1e-6 * i));
+          pic1();
+        };
+
+        /* page 2 */
+        let hid = [215, 80, 35];
+        const D = PI / 180,
+          mine = (a, b, t) => M.Exp([cos(t * D) * cos(a * D), cos(t * D) * sin(a * D), sin(t * D)].map((v) => v * b * D)); // direction, size, tilt
+        const draw2 = () => {
+          const a = +$("ax").value,
+            b = +$("am").value,
+            t = +$("ti").value,
+            q = M.mul(M.conj(mine(a, b, t)), mine(...hid)),
+            m = M.match(q),
+            c = mine(a, b, t).map((v) => (v + 0).toFixed(2).replace("-0.00", "0.00").replace("-", "−"));
+          $("axo").textContent = a + "°";
+          $("amo").textContent = b + "°";
+          $("tio").textContent = String(t).replace("-", "−") + "°";
+          $("say2").innerHTML =
+            `Match: <b>${pct(m)}</b>. Your turn as 4 numbers: ${c.join(", ")}. ` +
+            (m > 0.995
+              ? "<b>Found it.</b> The arrows overlap."
+              : b === 0
+                ? "Make your turn about 80° first. Then change direction and tilt, one at a time, to raise the match."
+                : m > 0.9
+                  ? "Close. Try small changes."
+                  : "Keep looking.");
+          ball("ball2", q);
+        };
+        $("ax").oninput = $("am").oninput = $("ti").oninput = draw2;
+        $("newt").onclick = () => {
+          hid = [5 * floor(random() * 72), 50 + 5 * floor(random() * 15), -60 + 5 * floor(random() * 25)];
+          $("ax").value = $("am").value = $("ti").value = 0;
+          draw2();
+        };
+        $("ans").onclick = () => {
+          [$("ax").value, $("am").value, $("ti").value] = hid;
+          draw2();
+        };
+
+        /* line charts for pages 3 and 4 */
+        function chart(id, lines, { x0, x1, y0, y1, yt, xt, at, note, limit }) {
+          const w = $(id).clientWidth,
+            h = 280,
+            l = 52,
+            r = 12,
+            t = 26,
+            b = 36,
+            X = (v) => l + ((v - x0) / (x1 - x0)) * (w - l - r),
+            Y = (v) => t + ((y1 - min(y1, max(y0, v))) / (y1 - y0)) * (h - t - b);
+          $(id).innerHTML =
+            yt
+              .map(([v, s]) => `<path d="M${l} ${Y(v)}H${w - r}" stroke="#54395f"/><text x="${l - 8}" y="${Y(v) + 5}" text-anchor="end">${s}</text>`)
+              .join("") +
+            xt.map((v) => `<text x="${X(v)}" y="${h - 14}" text-anchor="middle">${v}</text>`).join("") +
+            `<path d="M${X(at)} ${t - 6}V${h - b}" stroke="${OR}" stroke-dasharray="4 5"/><text x="${X(at) + (note[1] || 6)}" y="14" text-anchor="${
+              note[1] < 0 ? "end" : "start"
+            }" style="fill:${OR}">${note[0]}</text>` +
+            (limit ? `<path d="M${l} ${Y(limit[0])}H${w - r}" stroke="#e2d3e9" stroke-dasharray="2 5"/>` : "") +
+            lines
+              .map(
+                ({ o, c, n }) =>
+                  `<polyline fill="none" stroke="${c}" stroke-width="3" stroke-linejoin="round" points="${o
+                    .map((v, i) => X(x0 + i) + "," + Y(v))
+                    .join(" ")}"/>${n ? o.map((v, i) => `<circle cx="${X(x0 + i)}" cy="${Y(v)}" r="4" fill="${c}"/>`).join("") : ""}`
+              )
+              .join("");
+        }
+
+        /* page 3 */
+        let s3 = 4;
+        const calm3 = {},
+          stat3 = (g) =>
+            (calm3[g] ??= (() => {
+              let e = 0,
+                n = 0,
+                k = 0;
+              for (let i = 0; i < 150; i++) {
+                const o = M.fixed({ g, seed: 500 + i, far: true });
+                for (let j = 20; j < 50; j++) {
+                  e += o[j];
+                  n++;
+                }
+                const f = o.findIndex((v, j) => j >= 50 && v < 25);
+                k += f < 0 ? 50 : f - 50;
+              }
+              return [e / n, k / 150];
+            })());
+        const draw3 = () => {
+          const g = $("gn").value / 100,
+            [e, k] = stat3(g);
+          $("gno").textContent = $("gn").value + "%";
+          chart("trk", [{ o: M.fixed({ g, seed: s3, far: true }), c: CY }], {
+            x0: 0,
+            x1: 99,
+            y0: 0,
+            y1: 110,
+            yt: [
+              [0, "0°"],
+              [50, "50°"],
+              [100, "100°"],
+            ],
+            xt: [0, 25, 75],
+            at: 50,
+            note: ["the fiber jumps"],
+          });
+          $("say3").innerHTML =
+            `Before the jump, the error is about <b>${e.toFixed(0)}°</b>. After it, getting back below 25° takes <b>${
+              k < 0.5 ? "less than 1 step" : "about " + k.toFixed(0) + (k < 1.5 ? " step" : " steps")
+            }</b>. ` + (g < 0.15 ? "Calm, but slow." : g > 0.6 ? "Fast, but nervous." : "A compromise between calm and fast.");
+        };
+        $("gn").oninput = draw3;
+        $("trn").onclick = () => {
+          s3 = floor(random() * 1e6);
+          draw3();
+        };
+
+        /* page 4 */
+        const KEEP = [0.1, 0.2, 0.3, 0.5, 0.7, 0.9, 0.98];
+        let s4 = 21;
+        const rec = {},
+          R4 = (k) => (rec[k] ??= M.recover(k));
+        const draw4 = () => {
+          const keep = KEEP[$("lm").value],
+            a = M.follow({ keep: 1, seed: s4, far: true }),
+            b = M.follow({ keep, seed: s4, far: true }),
+            st = R4(1),
+            fa = R4(keep),
+            low = min(...b.mem.slice(8));
+          $("lmo").textContent = pct(keep);
+          chart(
+            "race",
+            [
+              { o: a.o, c: CY, n: 1 },
+              { o: b.o, c: PK, n: 1 },
+            ],
+            {
+              x0: -8,
+              x1: 21,
+              y0: 0,
+              y1: 1,
+              yt: [
+                [0, "0%"],
+                [0.5, "50%"],
+                [1, "100%"],
+              ],
+              xt: [-5, 0, 5, 10, 15, 20],
+              at: 0,
+              note: ["the fiber jumps"],
+            }
+          );
+          $("race").insertAdjacentHTML(
+            "beforeend",
+            `<g transform="translate(${
+              $("race").clientWidth - 165
+            } 180)"><circle r="6" cy="-5" fill="${CY}"/><text x="14">Standard Kalman</text><circle r="6" cy="19" fill="${PK}"/><text x="14" y="24">With fading memory</text></g>`
+          );
+          $("say4").innerHTML =
+            `Average over 400 jumps in this small model, until the match is above 99% again: standard <b>${st.toFixed(
+              1
+            )} steps</b>, fading memory <b>${fa.toFixed(1)} steps</b>. ` +
+            (keep > 0.85
+              ? "Forgetting this mildly changes little."
+              : keep < 0.25
+                ? "It drops most of its old memory at once."
+                : "The more it may forget, the faster it recovers.");
+        };
+        $("lm").oninput = draw4;
+        $("jmp").onclick = () => {
+          s4 = floor(random() * 1e6);
+          draw4();
+        };
+
+        /* page 5 */
+        const draw5 = () => {
+          const d = +$("dr").value,
+            o = PUB.out.map((r) => r[d]),
+            n = (v) => (v === 0 ? "0" : (v * 100).toFixed(0) + "%");
+          $("dro").textContent = PUB.drift[d];
+          $("bars").innerHTML = PUB.names
+            .map(
+              (t, i) =>
+                `<div class="lane${i ? "" : " new"}"><span>${t}</span><div><i style="width:${(PUB.steps[i] / 4.6) * 52}%"></i>${PUB.steps[i].toFixed(
+                  1
+                )} steps<small>Outages at this drift: ${n(o[i])}</small></div></div>`
+            )
+            .join("");
+          $("say5").innerHTML = `At drift strength ${PUB.drift[d]}, both Kalman filters have <b>no outages</b>. QRLS has ${
+            o[1] ? "outages with a probability of " + n(o[1]) : "none either"
+          }, and QLMS has them in every case.`;
+        };
+        $("dr").oninput = draw5;
+        const draws = [draw1, draw2, draw3, draw4, draw5];
+
+        /* ---- take a guess: question, answers, index of the right one, why ---- */
+        const gs = [
+          [
+            "The twist becomes 180°. How good is the match then?",
+            ["50%", "0%"],
+            1,
+            "At 180°, the paper’s match is zero: this is as far from “no turn” as a turn can be.",
+          ],
+          [
+            "Your correction has the right size but the wrong direction. Can it make things worse?",
+            ["Yes", "No, any correction helps a little"],
+            0,
+            "A turn around the wrong axis adds to the twist. Set the size first and move the direction to see it.",
+          ],
+          [
+            "The fiber has been quiet for hours. Then somebody moves the cable. What does a standard filter do?",
+            ["It trusts its memory for too long", "It notices at once and starts again"],
+            0,
+            "After a quiet time it feels sure, so it corrects only a small share of the error in each step.",
+          ],
+          [
+            "Why not forget strongly all the time?",
+            ["Then the filter follows every bit of noise", "It would need more memory"],
+            0,
+            "Without memory, each noisy measurement is taken at face value. Forgetting only helps when something has really changed.",
+          ],
+          [
+            "Which filter would you expect to recover last after a jump?",
+            ["The simple gradient method", "The standard Kalman filter"],
+            1,
+            "In the paper’s averages it is the standard Kalman filter, with 4.6 steps. Being steady makes it slow to change its mind.",
+          ],
+          [
+            "Fading memory made the filter faster. Did it also reduce the outages of the standard Kalman filter?",
+            ["Yes, by a lot", "No, there were none to reduce"],
+            1,
+            "Both stayed at 0 in the published outage results. The difference is in recovery time and in the remaining error.",
+          ],
+        ];
+        document.querySelectorAll(".guess").forEach((e) => {
+          const [q, o, a, why] = gs[e.dataset.g];
+          e.innerHTML = `<h2>Take a guess</h2><p>${q}</p>${o.map((t) => `<button>${t}</button>`).join("")}<div aria-live="polite"></div>`;
+          const b = [...e.querySelectorAll("button")];
+          b.forEach(
+            (x, i) =>
+              (x.onclick = () => {
+                b.forEach((z, j) => {
+                  z.className = (j === a ? "right " : "") + (j === i ? "mine" : "");
+                });
+                e.lastChild.textContent = (i === a ? "Yes. " : "Not quite. ") + why;
+              })
+          );
+        });
+
+        /* ---- narration: audio/page-N.mp3. `words` is what is shown (digits); audio/page-N.txt is what is spoken (numbers as words). Keep both in step. ---- */
+        const words = [
+          "A single photon can carry a quantum state in its polarization. But optical fiber is never perfectly round, so it twists that state on the way, and the twist keeps changing with temperature and movement. In the simulated fiber of our paper, the twist is about 57 degrees. Without correction, the match with the original state is only 77%. Change the size of the twist, then disturb the fiber.",
+          "Here is the good news. However complicated the fiber is, its twist is always one single turn around one axis. So one turn back can undo it. We store each turn as a quaternion: 4 numbers that always describe a real turn, and nothing else. Now try it yourself. Choose the direction and the size of your turn, until the bright arrows cover the faint ones.",
+          "The receiver has to follow the twist while it changes, using noisy measurements. If it fixes only a small part of the error each time, it stays calm, but it is slow. If it fixes everything at once, it is fast, but nervous. A Kalman filter finds the balance by itself. But after a quiet time it feels too sure, and then a sudden change catches it out. Move the slider to see both sides.",
+          "This is the main idea of our paper. The filter knows how much error to expect. When the real error is suddenly much larger, something has changed, and the old memory is no longer useful. So the filter lets that memory fade, and trusts the new measurement more. When things are calm again, the memory returns. Move the slider to decide how much it may forget, then disturb the fiber.",
+          "We compared 4 methods in 500 simulated runs. After a sudden change, the standard Kalman filter was the slowest to recover, with 4.6 steps on average. With fading memory, it took about 1 step, the fastest of all. We also counted outages, when the match falls below 95%. Here, both Kalman filters stayed at 0. Move the slider to see how the other two methods react to stronger drift.",
+          "What should you remember? Fiber twists quantum light, and the twist never stands still. A good filter stays calm while the fiber drifts slowly, and forgets quickly when the fiber jumps. In our simulations, that cut the recovery from 4.6 steps to about 1. These are simulations of single photons, so real fibers and entangled photons are the next steps. To go deeper, follow the link to the full paper.",
+        ];
+        /* start time of every word, in seconds; written by scripts/highlights.py */
+        const marks = [
+          [
+            0.0, 0.64, 1.0, 1.52, 1.96, 2.42, 2.6, 2.96, 3.52, 3.8, 4.04, 5.96, 6.02, 6.54, 6.96, 7.38, 7.7, 8.22, 9.04, 9.28, 9.56, 10.0, 10.42,
+            11.0, 11.32, 11.5, 12.28, 13.16, 13.24, 13.66, 14.1, 14.72, 15.3, 15.86, 16.38, 17.5, 18.12, 18.22, 18.7, 19.22, 19.62, 19.82, 20.52,
+            20.78, 21.24, 21.58, 21.92, 22.6, 23.28, 24.66, 25.78, 26.18, 26.68, 27.08, 27.36, 27.94, 28.54, 29.14, 29.54, 32.38, 32.6, 32.84, 33.2,
+            33.42, 33.58, 34.18, 34.66, 35.14, 35.56,
+          ],
+          [
+            0.0, 0.56, 0.74, 0.86, 1.06, 2.26, 2.8, 3.64, 4.08, 4.38, 6.0, 6.08, 6.46, 6.68, 7.08, 7.38, 7.82, 8.12, 8.48, 8.84, 9.54, 10.2, 10.46,
+            10.78, 11.08, 11.48, 11.86, 12.98, 13.26, 13.58, 13.94, 14.36, 14.76, 14.98, 15.65, 16.32, 16.86, 17.26, 17.66, 18.22, 18.58, 18.82,
+            19.22, 19.84, 20.38, 21.32, 21.86, 22.26, 22.56, 22.92, 23.88, 24.36, 24.98, 25.42, 25.58, 26.0, 26.3, 26.6, 27.14, 28.04, 28.44, 28.74,
+            29.28, 29.92, 30.24, 30.48,
+          ],
+          [
+            0.0, 0.62, 1.08, 1.38, 1.72, 2.28, 2.52, 2.98, 3.32, 3.6, 4.5, 5.18, 5.86, 7.66, 8.04, 8.18, 8.62, 8.96, 9.18, 9.46, 9.82, 10.04, 10.22,
+            10.62, 11.0, 11.66, 11.86, 12.16, 12.88, 13.14, 13.34, 13.56, 14.98, 15.04, 15.16, 15.68, 16.2, 16.66, 17.28, 17.46, 17.68, 18.08, 18.42,
+            19.84, 19.92, 20.34, 20.76, 21.38, 21.62, 21.98, 22.22, 22.74, 23.96, 24.44, 24.66, 24.9, 25.34, 25.62, 26.04, 26.24, 26.88, 27.42, 27.68,
+            27.92, 28.28, 28.76, 29.3, 29.56, 30.66, 30.84, 31.04, 31.54, 31.88, 32.16, 32.5,
+          ],
+          [
+            0.0, 0.48, 0.7, 0.84, 1.12, 1.6, 1.8, 1.98, 3.56, 3.56, 3.96, 4.28, 4.76, 5.08, 5.44, 5.82, 7.32, 7.42, 7.62, 7.9, 8.38, 8.68, 9.04, 9.46,
+            10.24, 10.64, 11.02, 11.82, 12.42, 12.6, 12.9, 13.28, 13.66, 13.88, 14.3, 15.36, 16.04, 16.3, 16.78, 17.2, 17.48, 17.94, 18.9, 19.7,
+            20.04, 20.4, 20.66, 21.26, 22.72, 22.82, 23.18, 23.46, 23.78, 24.28, 24.44, 24.82, 26.74, 26.82, 27.2, 27.72, 28.08, 28.58, 28.86, 29.26,
+            29.46, 29.64, 30.36, 30.7, 31.24, 31.54,
+          ],
+          [
+            0.0, 0.96, 1.4, 1.84, 2.38, 2.68, 3.12, 4.04, 5.98, 6.14, 6.4, 6.7, 7.56, 7.76, 8.24, 8.86, 9.22, 9.74, 10.06, 10.76, 10.96, 12.14, 12.65,
+            13.62, 14.02, 14.52, 15.4, 16.04, 16.48, 17.28, 17.48, 17.72, 18.12, 18.52, 19.14, 19.46, 19.82, 20.16, 20.78, 21.26, 21.62, 22.12, 22.94,
+            23.36, 23.54, 23.86, 24.28, 24.76, 27.28, 27.56, 27.94, 28.58, 29.18, 29.98, 30.49, 31.0, 31.7, 31.88, 32.44, 32.78, 33.14, 33.42, 33.68,
+            34.02, 34.28, 34.6, 35.14, 35.62, 36.06,
+          ],
+          [
+            0.0, 0.28, 0.52, 0.76, 2.12, 2.4, 2.76, 3.5, 4.3, 4.6, 4.7, 5.06, 5.46, 5.8, 6.74, 7.3, 7.54, 8.02, 8.4, 8.92, 9.28, 9.5, 9.84, 10.4,
+            11.26, 11.96, 12.6, 12.84, 13.44, 13.66, 14.08, 15.54, 15.6, 15.86, 17.02, 17.6, 17.88, 18.16, 18.66, 19.42, 20.18, 20.46, 21.04, 21.38,
+            21.82, 23.04, 23.3, 23.84, 24.26, 24.62, 25.68, 26.36, 26.7, 27.24, 27.6, 28.34, 28.74, 29.24, 29.48, 29.74, 31.46, 31.5, 31.58, 32.38,
+            32.78, 33.04, 33.34, 33.6, 33.82, 34.1,
+          ],
+        ];
+        const snd = new Audio();
+        let said = 0;
+        snd.preload = "none";
+        const clock = (s) => floor(s / 60) + ":" + String(floor(s % 60)).padStart(2, "0");
+        const voice = words.map((w, i) => {
+          const d = document.createElement("div");
+          d.className = "voice";
+          d.innerHTML =
+            '<button class="play">Listen to this page</button><span></span><button class="txt" aria-expanded="false">Show text</button><p hidden></p>';
+          const [b, s, x, p] = d.children;
+          p.innerHTML = w
+            .split(" ")
+            .map((t) => "<span>" + t + "</span>")
+            .join(" ");
+          const say = [...p.children];
+          const text = (on) => {
+            p.hidden = !on;
+            x.setAttribute("aria-expanded", on);
+            x.textContent = on ? "Hide text" : "Show text";
+          };
+          x.onclick = () => text(p.hidden);
+          b.onclick = () => {
+            if (said !== i + 1) {
+              said = i + 1;
+              snd.src = "audio/page-" + said + ".mp3";
+              text(true);
+            }
+            if (snd.paused)
+              snd.play().catch((e) => {
+                if (e.name !== "AbortError") s.textContent = "The audio could not be played.";
+              });
+            else snd.pause();
+          };
+          document.querySelector("#p" + (i + 1) + " .lead").after(d);
+          return { b, s, say };
+        });
+        /* highlight the word being spoken */
+        let lit = null;
+        const light = (e) => {
+          if (e !== lit) {
+            lit?.classList.remove("now");
+            e?.classList.add("now");
+            lit = e || null;
+          }
+        };
+        const follow = () => {
+          if (!said) return light(null);
+          const m = marks[said - 1],
+            e = voice[said - 1].say;
+          if (!m || m.length !== e.length) return;
+          let k = -1;
+          while (k + 1 < m.length && m[k + 1] <= snd.currentTime + 0.04) k++;
+          light(snd.ended ? null : e[k]);
+          if (!snd.paused) requestAnimationFrame(follow);
+        };
+        snd.addEventListener("playing", follow);
+        snd.addEventListener("seeked", follow);
+        snd.addEventListener("ended", () => light(null));
+        const quiet = () => {
+          snd.pause();
+          if (said) {
+            voice[said - 1].b.textContent = "Listen to this page";
+            voice[said - 1].s.textContent = "";
+          }
+          said = 0;
+          light(null);
+        };
+        snd.onplay =
+          snd.onpause =
+          snd.onended =
+            () => {
+              if (said)
+                voice[said - 1].b.textContent = snd.ended || (!snd.currentTime && snd.paused) ? "Listen again" : snd.paused ? "Continue" : "Pause";
+            };
+        snd.ontimeupdate = () => {
+          if (said && snd.duration) voice[said - 1].s.textContent = clock(snd.currentTime) + " / " + clock(snd.duration);
+        };
+
+        /* ---- turning pages ---- */
+        const pages = [...document.querySelectorAll(".page")];
+        let cur = 0;
+        $("tabs").innerHTML = pages
+          .map((s, i) => `<a href="#${i + 1}" aria-label="Page ${i + 1}: ${s.querySelector("h1").textContent}">${i + 1}</a>`)
+          .join("");
+        function show() {
+          const n = min(pages.length, max(1, parseInt(location.hash.slice(1)) || 1)),
+            first = !cur;
+          if (n === cur) return;
+          quiet();
+          cur = n;
+          pages.forEach((s, i) => s.classList.toggle("on", i === n - 1));
+          [...$("tabs").children].forEach((a, i) => (i === n - 1 ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+          $("prev").style.visibility = n > 1 ? "" : "hidden";
+          $("prev").href = "#" + (n - 1);
+          $("next").href = "#" + (n < pages.length ? n + 1 : 1);
+          $("next").textContent = n < pages.length ? "Next: " + pages[n].querySelector("h1").textContent + " →" : "Start again";
+          draws[n - 1]?.();
+          if (!first) {
+            scrollTo(0, 0);
+            pages[n - 1].querySelector("h1").focus({ preventScroll: true });
+          }
+        }
+        addEventListener("hashchange", show);
+        addEventListener("keydown", (e) => {
+          if (e.target.matches("input") || e.altKey || e.ctrlKey || e.metaKey) return;
+          const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+          if (d && cur + d > 0 && cur + d <= pages.length) location.hash = cur + d;
+        });
+        let wide = innerWidth;
+        addEventListener("resize", () => {
+          if (innerWidth !== wide) {
+            wide = innerWidth;
+            draws[cur - 1]?.();
+          }
+        });
+        show();
+        if (!calm) requestAnimationFrame(tick);
+      }
+    </script>
+  </body>
+</html>
